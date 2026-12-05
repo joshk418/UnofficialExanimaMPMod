@@ -1,20 +1,30 @@
 cmake_minimum_required(VERSION 3.20)
-project(ExanimaHealMod LANGUAGES CXX)
+project(ExanimaHealMod LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(MSVC)
-    add_compile_options(/utf-8 /W4)
+    add_compile_options(/utf-8)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
 add_library(heal_spell SHARED src/heal_spell.cpp)
-target_link_libraries(heal_spell PRIVATE psapi)
+target_link_libraries(heal_spell PRIVATE psapi minhook)
+target_include_directories(heal_spell PRIVATE third_party/minhook/include)
 set_target_properties(heal_spell PROPERTIES PREFIX "" OUTPUT_NAME "heal_spell")
 
 add_executable(heal_watcher src/heal_watcher.cpp)
 target_link_libraries(heal_watcher PRIVATE psapi)
+
+add_library(minhook STATIC
+    third_party/minhook/src/buffer.c
+    third_party/minhook/src/hook.c
+    third_party/minhook/src/trampoline.c
+    third_party/minhook/src/hde/hde64.c)
+target_include_directories(minhook PUBLIC third_party/minhook/include)
+target_compile_options(heal_spell PRIVATE /W4)
+target_compile_options(heal_watcher PRIVATE /W4)
 
 foreach(target heal_spell heal_watcher)
     set_target_properties(${target} PROPERTIES

@@ -91,6 +91,11 @@ struct Config {
     int cooldown_ms = 1000;
     bool allow_knocked_out = true;
     bool probe_only = false;
+    bool overlay = true;
+    bool partial_cast = true;
+    int overlay_size = 64;
+    int overlay_margin_x = 24;
+    int overlay_margin_y = 24;
 };
 
 inline std::string trim(std::string s) {
@@ -180,6 +185,11 @@ inline Config load_config(const std::filesystem::path& path, Log& log) {
     cfg.cooldown_ms = json_int(text, "cooldown_ms", cfg.cooldown_ms);
     cfg.allow_knocked_out = json_bool(text, "allow_knocked_out", cfg.allow_knocked_out);
     cfg.probe_only = json_bool(text, "probe_only", cfg.probe_only);
+    cfg.overlay = json_bool(text, "overlay", cfg.overlay);
+    cfg.partial_cast = json_bool(text, "partial_cast", cfg.partial_cast);
+    cfg.overlay_size = json_int(text, "overlay_size", cfg.overlay_size);
+    cfg.overlay_margin_x = json_int(text, "overlay_margin_x", cfg.overlay_margin_x);
+    cfg.overlay_margin_y = json_int(text, "overlay_margin_y", cfg.overlay_margin_y);
 
     cfg.heal_amount = std::clamp(cfg.heal_amount, 0.001f, 0.25f);
     cfg.focus_cost = std::clamp(cfg.focus_cost, 0.0f, 1.0f);
@@ -187,6 +197,9 @@ inline Config load_config(const std::filesystem::path& path, Log& log) {
     cfg.focus_cap = std::clamp(cfg.focus_cap, 0.01f, 1.0f);
     cfg.dead_threshold = std::clamp(cfg.dead_threshold, 0.0f, 0.05f);
     cfg.cooldown_ms = std::clamp(cfg.cooldown_ms, 0, 60000);
+    cfg.overlay_size = std::clamp(cfg.overlay_size, 24, 192);
+    cfg.overlay_margin_x = std::clamp(cfg.overlay_margin_x, 0, 1024);
+    cfg.overlay_margin_y = std::clamp(cfg.overlay_margin_y, 0, 1024);
     return cfg;
 }
 
