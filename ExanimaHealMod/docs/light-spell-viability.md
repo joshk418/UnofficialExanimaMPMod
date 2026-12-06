@@ -154,6 +154,6 @@ worth it; A + C together already cover the goal.
 - Everything is fixed-offset against game `V 0.9.5.2g` / UEMM `0.6.9`, exactly like
   the heal mod; Delphi object layouts re-shuffle on game updates and must be
   re-verified.
-- `probe_only` honored for every new write path; light spell off by default.
+- `probe_only` honored for every new write path; the light's `screen` mode ships on by default because it writes no game memory and has been verified live.
 - The screen-glow mode is a visibility aid, not a promise of torch fidelity; ship it
   labelled as such.

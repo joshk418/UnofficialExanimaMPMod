@@ -36,11 +36,11 @@ The button is drawn by hooking the game's OpenGL `wglSwapBuffers` call (via MinH
 
 ## Light
 
-Off by default. Set `"light_mode": "screen"` in `bin/config.json` to turn the same button row into a two-button bar: the cross still heals with `F8`, and a lantern button to its left switches the **light** on and off with `F9` (or by clicking it).
+On by default. The button row shows two buttons: the cross heals with `F8`, and a lantern button to its left switches the **light** on and off with `F9` (or by clicking it). Set `"light_mode": "off"` in `bin/config.json` to remove the light entirely.
 
 The light costs nothing, never refuses, and works while dead. It brightens your view for the whole session: the area around your character is lifted in brightness, up to 2.5 times at the default `light_glow`, with a slight warm tint and a gentle flicker. It is meant for co-op groups who are tired of one player holding a torch: each player switches it on on their own PC, so everyone sees and nobody gives up a hand.
 
-The on/off state is remembered in `%APPDATA%\ExanimaHealMod\light_state.txt`, so it is still set the next time the game starts. With `light_auto` on (the default) it comes back by itself after a level change.
+The on/off state is remembered in `%APPDATA%\ExanimaHealMod\light_state.txt`, so it is still set the next time the game starts. A fresh install starts with the light off, so the first `F9` switches it on. With `light_auto` on (the default) it comes back by itself after a level change.
 
 What it is not: this is a screen effect, not one of the game's own lights. It makes dark detail visible but does not cast shadows or light the scene through the game's renderer, and the player is assumed to be near the centre of the view. The plan for a true torch-like light (borrowing one of the level's actual lights and moving it with you) is researched in `docs/light-spell-viability.md`.
 
@@ -76,7 +76,7 @@ Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`;
 | `overlay_margin_y` | `24` | Vertical distance from the game window's bottom edge. Clamped to `0`-`1024`. |
 | `focus_cap` | `1.0` | Loaded but not used by the current build. |
 | `allow_knocked_out` | `true` | Loaded but not used by the current build. |
-| `light_mode` | `"off"` | Light: `off` or `screen` (the brightening toggle on `light_hotkey`). |
+| `light_mode` | `"screen"` | Light: `screen` (the brightening toggle on `light_hotkey`) or `off`. |
 | `light_hotkey` | `"F9"` | Switch the light on or off. Same key names as `hotkey`. |
 | `light_probe_hotkey` | `"F10"` | Run the light research probe. |
 | `light_glow` | `0.5` | Strength of the light: how much the view is brightened (up to 5 times this value at the centre) and tinted. Clamped to `0.05`-`1.0`. |
