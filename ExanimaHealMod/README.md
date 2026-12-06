@@ -50,8 +50,8 @@ The lantern button shows an amber frame while the light is on and a grey one whi
 
 `F10` runs a research probe any time a character is in play; it works in every `light_mode`. Each press writes a snapshot to `%APPDATA%\ExanimaHealMod\light_probe.txt` and takes a few seconds:
 
-- a movement diff of the player struct (walk around for the 1.5 seconds after the press; floats that moved are the position candidates the future in-game light needs);
-- every `TLightSource`-class object the engine has alive (Delphi class metadata is located, candidate vtables counted, the first instances dumped);
+- a movement diff of the player struct (walk around for the 1.5 seconds after the press; floats that moved are the position candidates the future in-game light needs, and every 4-byte word that changed is listed, so picking up or dropping an item shows which fields hold the inventory);
+- the engine's light and item classes that are alive (`TLightSource` and friends for the light, `TInventory`, `TItemFactory`, `TSpawnItem`, `TLoadedItem` and friends for a future torch-spawn button): Delphi class metadata is located, candidate vtables counted, the first instances dumped;
 - the code sites that manage the game's object light list.
 
 Run it once standing still, once while walking, once with a torch equipped and once without; the diffs map out what a real light looks like in memory. The probe never writes game memory.
