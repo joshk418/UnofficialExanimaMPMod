@@ -34,6 +34,34 @@ The mod draws a spell button inside the game window, next to the bottom-right co
 
 The button is drawn by hooking the game's OpenGL `wglSwapBuffers` call (via MinHook) and rendering a small overlay each frame; it never touches the game's own spell or UI data. UEMM's chat uses the same render path, and the two hooks coexist. The `hotkey` remains available as a backup trigger.
 
+## Light spell
+
+Off by default. Set `"light_mode": "screen"` in `bin/config.json` to turn the same button row into a two-spell bar: the cross still heals with `F8`, and a lantern button to its left casts a **personal light** with `F9` (or by clicking it).
+
+The light spell charges `light_focus_cost` Focus once and adds a warm, gently flickering glow over the whole view for the rest of the level. It is meant for co-op groups who are tired of one player holding a torch: each player casts it on their own PC, so everyone sees and nobody gives up a hand.
+
+What it is not: this is a screen effect, not one of the game's own lights. It brightens what you are looking at, but it does not cast shadows or light the scene through the game's renderer. The plan for a true torch-like light (borrowing one of the level's actual lights and moving it with you) is researched in `docs/light-spell-viability.md`.
+
+Rules, mirroring the heal:
+
+- refused while dead, or when already lit for this level;
+- Focus accounting is the same trust model: `partial_cast` spends all remaining Focus when below the cost; zero Focus is refused;
+- `probe_only` logs the cast and writes nothing.
+
+When you change level the light goes out; with `light_auto` on (the default) it re-lights by itself once your character is located again, without charging Focus again. Turn `light_auto` off to require a fresh cast per level. `light_glow` sets the glow strength (`0.05`-`1.0`).
+
+The lantern button shows the same Focus bar as the heal button, an amber frame when lit, a red tint when dead, and only appears once a player character is located.
+
+## Light probe
+
+`"light_mode": "probe"` turns `F9` (and the lantern button) into a research probe instead of a spell. Each press writes a snapshot to `%APPDATA%\ExanimaHealMod\light_probe.txt`:
+
+- a movement diff of the player struct (walk around for the 1.5 seconds after the press; floats that moved are the position candidates the future in-game light needs);
+- every `TLightSource`-class object the engine has alive (Delphi class metadata is located, candidate vtables counted, the first instances dumped);
+- the code sites that manage the game's object light list.
+
+Run it once standing still, once while walking, once with a torch equipped and once without; the diffs map out what a real light looks like in memory. Probe mode never writes game memory.
+
 ## Configuration
 
 Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`; the DLL reads it once when it loads. Restart the game after changing it.
@@ -54,6 +82,11 @@ Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`;
 | `overlay_margin_y` | `24` | Vertical distance from the game window's bottom edge. Clamped to `0`-`1024`. |
 | `focus_cap` | `1.0` | Loaded but not used by the current build. |
 | `allow_knocked_out` | `true` | Loaded but not used by the current build. |
+| `light_mode` | `"off"` | Light spell: `off`, `screen` (glow spell on `light_hotkey`), or `probe` (memory research dump on `light_hotkey`). |
+| `light_hotkey` | `"F9"` | Trigger key for the light spell or probe. Same key names as `hotkey`. |
+| `light_focus_cost` | `0.10` | Focus spent by one light cast. Clamped to `0.0`-`1.0`. |
+| `light_glow` | `0.5` | Screen-glow strength for `screen` mode. Clamped to `0.05`-`1.0`. |
+| `light_auto` | `true` | Re-light automatically after a level change, without charging Focus again. |
 
 The default ratio is **0.2 red health per 1.0 Focus** (`0.05 / 0.25`). To make healing cheaper or stronger, change `heal_amount` and `focus_cost`; the DLL applies the clamps above.
 
@@ -61,6 +94,7 @@ The default ratio is **0.2 red health per 1.0 Focus** (`0.05 / 0.25`). To make h
 
 - `%APPDATA%\ExanimaHealMod\watcher.log`
 - `%APPDATA%\ExanimaHealMod\heal_spell.log`
+- `%APPDATA%\ExanimaHealMod\light_probe.txt` (only in `probe` mode)
 
 ## Build
 

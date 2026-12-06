@@ -1,4 +1,5 @@
 #include "heal_common.h"
+#include "heal_light.h"
 #include "heal_memory.h"
 #include "heal_overlay.h"
 
@@ -15,6 +16,11 @@ heal::Layout g_layout{};
 bool g_have_layout = false;
 int g_hotkey = VK_F8;
 bool g_key_down = false;
+heal::light::Mode g_light_mode = heal::light::Mode::Off;
+int g_light_hotkey = VK_F9;
+bool g_light_key_down = false;
+bool g_light_sticky = false;
+std::atomic<bool> g_probe_running{false};
 heal::overlay::Shared g_ovshared;
 ULONGLONG g_last_scan_log = 0;
 
@@ -99,20 +105,108 @@ void cast_heal(uintptr_t base) {
     log_values("cast", new_red, new_blue, heal, cost);
 }
 
+void cast_light(uintptr_t base) {
+    const ULONGLONG now = GetTickCount64();
+    uintptr_t player = read_player(base);
+    if (!player || !heal::valid_player(GetCurrentProcess(), player, g_layout)) {
+        g_have_layout = false;
+        g_ovshared.lost();
+        g_log.write("light: player pointer became invalid; rescanning");
+        return;
+    }
+
+    float red = 0.0f, blue = 0.0f;
+    if (!heal::read_float(GetCurrentProcess(), player + g_layout.red, red) ||
+        !heal::read_float(GetCurrentProcess(), player + g_layout.blue, blue)) {
+        g_log.write("light: could not read health/focus");
+        return;
+    }
+
+    if (red <= g_config.dead_threshold) {
+        g_log.write("light: refused: dead");
+        return;
+    }
+    if (g_ovshared.light_active.load()) {
+        g_log.write("light: refused: already lit");
+        return;
+    }
+
+    float cost = g_config.light_focus_cost;
+    if (blue + 0.000001f < cost) {
+        if (!g_config.partial_cast || blue <= 0.000001f) {
+            g_log.write("light: refused: focus");
+            return;
+        }
+        cost = blue;
+    }
+
+    if (g_config.probe_only) {
+        char line[192]{};
+        std::snprintf(line, sizeof(line), "light: probe mode=screen cost=%.5f blue=%.5f", cost, blue);
+        g_log.write(line);
+        return;
+    }
+
+    const float new_blue = std::max(0.0f, blue - cost);
+    if (!heal::write_float(GetCurrentProcess(), player + g_layout.blue, new_blue)) {
+        g_log.write("light: failed to write focus");
+        return;
+    }
+
+    g_ovshared.last_light_cast.store(now);
+    g_ovshared.light_active.store(true);
+    g_light_sticky = true;
+    char line[192]{};
+    std::snprintf(line, sizeof(line), "light: cast mode=screen cost=%.5f blue=%.5f", cost, new_blue);
+    g_log.write(line);
+}
+
+DWORD WINAPI probe_thread(LPVOID param) {
+    const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    heal::light::run_probe(GetCurrentProcess(), base, reinterpret_cast<uintptr_t>(param), g_log);
+    g_probe_running.store(false);
+    return 0;
+}
+
+void trigger_probe(uintptr_t base) {
+    if (g_probe_running.exchange(true)) return;
+    const uintptr_t player = read_player(base);
+    const HANDLE thread = CreateThread(nullptr, 0, probe_thread, reinterpret_cast<LPVOID>(player), 0, nullptr);
+    if (thread) {
+        CloseHandle(thread);
+    } else {
+        g_probe_running.store(false);
+        g_log.write("light: probe thread create failed");
+    }
+}
+
+void light_action(uintptr_t base) {
+    if (!g_have_layout) return;
+    if (g_light_mode == heal::light::Mode::Screen) cast_light(base);
+    else if (g_light_mode == heal::light::Mode::Probe) trigger_probe(base);
+}
+
 DWORD WINAPI worker_thread(LPVOID) {
     g_log.open(heal::appdata_dir() / L"heal_spell.log");
     g_log.write("heal_spell loaded");
     g_config = heal::load_config(heal::module_dir(g_self) / L"config.json", g_log);
-    g_hotkey = heal::vk_from_name(g_config.hotkey);
+    g_hotkey = heal::vk_from_name(g_config.hotkey, VK_F8);
+    heal::overlay::start(&g_config, &g_ovshared, &g_log);
+    g_light_mode = heal::light::mode_from_string(g_config.light_mode);
+    g_light_hotkey = heal::vk_from_name(g_config.light_hotkey, VK_F9);
+    g_ovshared.light_mode.store(static_cast<int>(g_light_mode));
+    if (g_light_mode == heal::light::Mode::Screen && !g_config.overlay) {
+        g_log.write("light: screen mode needs overlay enabled");
+    }
     {
-        char line[192]{};
-        std::snprintf(line, sizeof(line), "config hotkey=%s heal=%.4f focus=%.4f cooldown=%d probe=%d overlay=%d partial=%d",
+        char line[256]{};
+        std::snprintf(line, sizeof(line), "config hotkey=%s heal=%.4f focus=%.4f cooldown=%d probe=%d overlay=%d partial=%d light=%s light_hotkey=%s light_focus=%.4f light_glow=%.2f light_auto=%d",
                       g_config.hotkey.c_str(), g_config.heal_amount, g_config.focus_cost,
                       g_config.cooldown_ms, g_config.probe_only ? 1 : 0, g_config.overlay ? 1 : 0,
-                      g_config.partial_cast ? 1 : 0);
+                      g_config.partial_cast ? 1 : 0, g_config.light_mode.c_str(), g_config.light_hotkey.c_str(),
+                      g_config.light_focus_cost, g_config.light_glow, g_config.light_auto ? 1 : 0);
         g_log.write(line);
     }
-    heal::overlay::start(&g_config, &g_ovshared, &g_log);
 
     wchar_t event_name[96]{};
     std::swprintf(event_name, 96, L"Local\\ExanimaHealReady-%lu", GetCurrentProcessId());
@@ -130,6 +224,7 @@ DWORD WINAPI worker_thread(LPVOID) {
         const ULONGLONG now = GetTickCount64();
         heal::overlay::poll_install();
         if (g_ovshared.pending_click.exchange(false)) cast_heal(base);
+        if (g_ovshared.light_pending.exchange(false)) light_action(base);
         if (!g_have_layout) {
             if (g_last_scan_log == 0 || now - g_last_scan_log > 5000) {
                 std::string reason;
@@ -139,6 +234,10 @@ DWORD WINAPI worker_thread(LPVOID) {
                     g_layout = scan.layout;
                     g_have_layout = true;
                     g_ovshared.locate(scan.slot, scan.layout);
+                    if (g_light_mode == heal::light::Mode::Screen && g_light_sticky && g_config.light_auto &&
+                        !g_ovshared.light_active.exchange(true)) {
+                        g_log.write("light: re-lit after relocation");
+                    }
                     char line[192]{};
                     std::snprintf(line, sizeof(line), "player located slot=0x%llX red=0x%X blue=0x%X layout=%s",
                                   static_cast<unsigned long long>(scan.slot), scan.layout.red, scan.layout.blue, scan.layout.name);
@@ -158,8 +257,15 @@ DWORD WINAPI worker_thread(LPVOID) {
                 cast_heal(base);
             }
             g_key_down = down;
+
+            bool light_down = (GetAsyncKeyState(g_light_hotkey) & 0x8000) != 0;
+            if (light_down && !g_light_key_down) {
+                light_action(base);
+            }
+            g_light_key_down = light_down;
         } else {
             g_key_down = false;
+            g_light_key_down = false;
         }
 
         Sleep(10);
@@ -184,6 +290,11 @@ extern "C" __declspec(dllexport) void disable() {
 extern "C" __declspec(dllexport) void heal_now() {
     const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     if (g_have_layout) cast_heal(base);
+}
+
+extern "C" __declspec(dllexport) void light_now() {
+    const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    if (g_have_layout) light_action(base);
 }
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
