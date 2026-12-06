@@ -1,23 +1,23 @@
-MANIFEST of the Unofficial Exanima Multiplayer Mod 0.6.9
-Every file of UEMM-0.6.9.zip: path | size in bytes | SHA-256 | why it ships
+MANIFEST of the Unofficial Exanima Multiplayer Mod 0.7.0
+Every file of UEMM-0.7.0.zip: path | size in bytes | SHA-256 | why it ships
 
 Exanima Co-op._pth | 110 | 31c736f0c6bec6a0ecd1459777c36816c26bc89927020ddb607d2ed7d06e2865 | tells the program where its files are (named after the program)
 Exanima Co-op.exe | 104304 | d72294fb338bc2fc8896d25a7395a4db466425427e1559e77185d5135a830681 | the program you double-click: the official Python launcher, renamed, with the mod's icon; it opens the mod's launcher window
 LICENSE.txt | 10567 | 3f08d86a473c6a958583d6dc9777814fa5cdde47f21cafda213854e5391c7e7c | the mod's licence
-PRIVACY.md | 4574 | 1d4c0420b23a86d469a4f465ec34bf3a7a733fabc06f9005a976482b8e1b02e4 | what information the mod uses, where it goes, and who can see it
-README.md | 15520 | d8d4305af929b8221a201c1420f7ae5188d71c11befc2ec4e9df384ba013fed0 | what the mod is, requirements, how to run, ports, saves, uninstall, help
+PRIVACY.md | 4602 | 8d8a3ec3c9ac9afa6e4f69fa2a3cc6c8842fab5ac9e29c834f7ac43ea6abaa25 | what information the mod uses, where it goes, and who can see it
+README.md | 17095 | 9647cb7a3ec15e1aeb1e79de005431ce2f4cb658b3496655875c49dc5d5a0546 | what the mod is, requirements, how to run, ports, saves, uninstall, help
 THIRD-PARTY-NOTICES.txt | 50284 | 99453d8e554c3afa9a48fcab8ea0070c0cc05ecf9cd6d1d572df9814bc9c24d8 | the licences of the third-party components included
 gui/LICENSE-python.txt | 36874 | e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419 | Python's licence and the licences of its bundled components
 gui/STEAM-PROTOTYPE | 166 | f345bb730c33aafe0ae50e98bb5083abadc9ed94b70cfb14673f5ecc29709135 | lets a Steam invite or Join Game open this launcher when your game is closed
 gui/_ctypes.pyd | 127480 | 0e56107a891100535f2da79d85a5ae65ff1227b4765bd108f8593ac1a1110d81 | lets the launcher window talk to the launcher library
 gui/_queue.pyd | 33784 | 48e76e0ad63f6932b4a77b5819f41c1e7595636ca8d9e824f0943a14b8bb5035 | lets the window stay responsive while the launcher works
 gui/_tkinter.pyd | 68600 | ed2f7b2c9984032cfb046923b45bb745f6e819730c086e559777665b45e8390e | the window toolkit (Tk) for Python
-gui/coop_launcher.dll | 1510912 | 6a46191ea0de3f1a6987c16ff377981c5c0b670c2aa89a6cf479cd027eb7a0e8 | the launcher library: finds the game, installs / uninstalls the mod, hosts / joins
-gui/exanima_coop_gui/__init__.py | 26 | 7ddf1fbbe82fb5c266aef87c8c3bdf6e010236abcf899217d4af8f19691f76d0 | the launcher window
+gui/coop_launcher.dll | 1603072 | 51983887db2cd6272c4304de7eb281ddb460f68bd27dbb6357a9ffe24b96ff3f | the launcher library: finds the game, installs / uninstalls the mod, hosts / joins
+gui/exanima_coop_gui/__init__.py | 26 | 973a4913ab381a2b97a48acbd5e6dfab9c68972073eb5f1c5d70778cb6461555 | the launcher window
 gui/exanima_coop_gui/__main__.py | 435 | 902b8ef6cdb7cd4e651154adcda3f48a456cb1729e8c509398c70ac1f02ad16e | the launcher window: its start
-gui/exanima_coop_gui/about.py | 1362 | fe1a13dd3b7d92e7de7f330aaf52983914b2ea5af9566c3da8242db12612d1ad | the launcher window: name, version, publisher
+gui/exanima_coop_gui/about.py | 1395 | a73a802f989741fb7f3a4b628a5c1db955a2f8569cb1471e6c8d7cb39be46273 | the launcher window: name, version, publisher
 gui/exanima_coop_gui/api.py | 7549 | e7be16a64dae14ba61ef0f66e253ffda45c3e02e69df1b927ec2504e33225ac1 | the launcher window: its link to the launcher library
-gui/exanima_coop_gui/app.py | 136722 | 4233d82cd8f126ad15e7b909bed1b40f1846e2319bc950d70401a6e88cdab0cb | the launcher window
+gui/exanima_coop_gui/app.py | 139687 | a2a9ecac3e647cfa6211f898c87d23a59e8db463650ca67b01b1c8d9acbf3f92 | the launcher window
 gui/exanima_coop_gui/assets/app-icon-128.png | 39322 | a842fd679a5485aef5a87dc9b6ba17b4624d96136783a00e14015b3573fb65ef | the launcher window / taskbar icon, per size
 gui/exanima_coop_gui/assets/app-icon-16.png | 941 | 29cba8e25ff7696cf95ef928ace937b06a60bb534632397a3a4b3c29e372b9ff | the launcher window / taskbar icon, per size
 gui/exanima_coop_gui/assets/app-icon-20.png | 1350 | 88aeabedc11a972fc72a79b68efe64dc9dec811448b17ee915cacc11ac7962b9 | the launcher window / taskbar icon, per size
@@ -109,26 +109,28 @@ gui/exanima_coop_gui/assets/info/info-40-idle.png | 2779 | 9a7b227319f38e15cd4a4
 gui/exanima_coop_gui/assets/info/info-40-lit.png | 2802 | 5064db8c1f16b498de29e14843ab08fdc90759c23e15f5bb63efed94a421fc08 | the (i) information icons, per size and state
 gui/exanima_coop_gui/blocked.py | 5722 | ff422dc24ebe78b2a89e72c58aec0b03bfc60a605076042d1b72829b437f5612 | the launcher window: explains in plain words when Windows blocks the mod's files
 gui/exanima_coop_gui/bugreport.py | 13694 | 05de767215054e16b9e208ab8bc7157658f6f4d9e81dc24f423b7ec6de20dc34 | the launcher window: "Report a problem"
-gui/exanima_coop_gui/compact.py | 12261 | a216f2622eec41e693d47dcc40b89ad4e13ca6bc62c940ac6c4849fca184613f | the launcher window: layout
+gui/exanima_coop_gui/compact.py | 12561 | 1673d139db0d16b7c8a8f03e70b9c1678fd3c9441ee6f3c37a0674870602c415 | the launcher window: layout
 gui/exanima_coop_gui/directview.py | 7369 | 8fc37f198b6a9025528893607656b347728a86c8b72657d668625235a52cec7f | the launcher window: host / join by address
-gui/exanima_coop_gui/downgrade.py | 11728 | dad4cf3b1fb11bd7132a4baee9903b9e5520cb3e94db2652f9304fa069ade0aa | the launcher window: help when the game has the wrong version
+gui/exanima_coop_gui/downgrade.py | 11728 | b49e53259d8148b656d26aed7bddf99e172fa39f028c75f35cc8fc6aab64ad9d | the launcher window: help when the game has the wrong version
+gui/exanima_coop_gui/extras.json | 440 | 5e2e0e8b5206fbc443a8b24f256e491a4d447f5560fa841f4802a8fa99b9cc47 | the launcher window: the list of optional extras its Extras tab offers
+gui/exanima_coop_gui/extras.py | 1364 | 27003a3caaf0080c3cf6f1ac095e2b0258ce7547fab4641b9cd32759685bad13 | the launcher window: the Extras tab (optional extras, such as a torch for every new character)
 gui/exanima_coop_gui/handoff.py | 5225 | 3180a896c39204d31f4621a17e019551a805e200f48cf45914773faf47f571d0 | the launcher window: keeps a single window open
 gui/exanima_coop_gui/licence.py | 6560 | 2a027aa30ae9d43b5ce83af15159c1b89357337cff9d2f1713442a84693f1313 | the launcher window: the licence to agree to on first start
 gui/exanima_coop_gui/lifecycle.py | 1781 | 8ed2e2767487b7a4cf284094540193d6882df27b8208cbb9b280e54813e74b0b | the launcher window: game session states
-gui/exanima_coop_gui/notice.py | 4938 | 84ac92096a6325eed9b03b1e8858d6d0015be3797353800252891aa2410a4d15 | the launcher window: the note for players on first start (unofficial, report to the mod's Discord)
+gui/exanima_coop_gui/notice.py | 5012 | 01047d75f2f0aef11aff2b91beaf2678f242b9295a8063144bd5fd6ac124edd3 | the launcher window: the note for players on first start (unofficial, report to the mod's Discord)
 gui/exanima_coop_gui/passwords.py | 411 | c6a3b09a5d1df780aebb0ee18ef4a153d7ddbbf6bf2169207b2f190379f3010c | the launcher window: lobby passwords
 gui/exanima_coop_gui/picks.py | 1473 | 3941e9b9e57f7831d30ebf0dd55e8c5f37441f09954384b58c0e9acab8d26f98 | the launcher window: character choice
-gui/exanima_coop_gui/risk.py | 4498 | 419b1346355649e03456a7dd423bdce67b14d67a80d5e168b29938574aec64e8 | the launcher window: the risk warning on first start and after each update (experimental software, written by AI)
+gui/exanima_coop_gui/risk.py | 10993 | 1a334ed691a4662777bb37a5e5a26dff91717e297845996cf732d0cb30f7e82b | the launcher window: the AI disclosure notice on first start and after each update
 gui/exanima_coop_gui/secret.py | 2967 | 6b39adb0d383c02fe26c697dd0307380256843376f3619fa8959f78fd580ce5b | the launcher window: keeps a saved password protected by Windows
-gui/exanima_coop_gui/settings.py | 10243 | 673eb642b37c1e1e673bbdf2622d5829d9a3c6de95732f4b5140cabfbdd3b10c | the launcher window: your settings
+gui/exanima_coop_gui/settings.py | 10437 | d8e95e635a8b702e9bf04c33d0201b99fea47e91be61490c7a9392f1e9a6b23d | the launcher window: your settings
 gui/exanima_coop_gui/steamjoin.py | 6715 | 32426e197dd18bb9d7dbfdb02b57c53de5cbfa7b3cb676d39d5c5e30d7dc6df9 | the launcher window: Steam join codes
 gui/exanima_coop_gui/steamview.py | 9375 | 8b648cfddae02fb003b5ac388e0ab6748f49445b856ca3a664a292c147d2c04f | the launcher window: the Steam and Manual tabs
-gui/exanima_coop_gui/theme.py | 7819 | c98450c3ac5439487d85c7fe89c46880a158a069ee29ccadfc054714f85dc133 | the launcher window: colours, fonts, scaling
+gui/exanima_coop_gui/theme.py | 8101 | f61d5fb62ef8aceac3e8b37e2a2a0edad11fff687a755db19e8db21ba4ddfde7 | the launcher window: colours, fonts, scaling
 gui/exanima_coop_gui/updatecheck.py | 2910 | a389f793da074bbf638d164ec57bc727acd36dc51f72de34058e1c50ab17bf8a | the launcher window: asks GitHub once at start whether a newer version exists (the tick in What's new turns it off)
-gui/exanima_coop_gui/whatsnew.md | 5968 | d80481e423b7a352ef64f2e83eab083513829abc940d689db177531df11b7581 | the launcher window: this version's release notes for What's new (made from the release notes when the package is made)
-gui/exanima_coop_gui/whatsnew.py | 2778 | b36770f226dabb928c3e79a95aa10c155d1964c377b73c9e77fa591057d39a17 | the launcher window: the What's new panel's text
-gui/exanima_coop_gui/widgets.py | 49751 | 6c70e0b9a72d918e16a8bdd8fdeeb6577c888dc299190c2e771d923a54b8273e | the launcher window: its controls
-gui/game-files/exanima_coop.dll | 12005376 | c11194b93aa38cd1ca2014c88307fb7daa7c1884cabaf9c625c838c4e3a95b54 | copied into the game folder by Install: the co-op mod itself
+gui/exanima_coop_gui/whatsnew.md | 8603 | f49829db1b08f12c8ead798543279eea2150da7d5fa01e38ade97acc53a2ce4c | the launcher window: this version's release notes for What's new (made from the release notes when the package is made)
+gui/exanima_coop_gui/whatsnew.py | 3277 | b67e5c0bea085e1e7d1b2d97d31283a2dece33bf4a0cc9085ab7fbd2f432f093 | the launcher window: the What's new panel's text
+gui/exanima_coop_gui/widgets.py | 51516 | 78e049f7f943e437614d363dcc9d07cbd5538be3d19573c1973e5bb99f496526 | the launcher window: its controls
+gui/game-files/exanima_coop.dll | 12106240 | 3b04a8eaac7f0e8cfe54a5296043f43e94cbec602b7f6b270d6b430ae0ce5e28 | copied into the game folder by Install: the co-op mod itself
 gui/game-files/winmm.dll | 289792 | 8d56c9f56369dcfa71bfaa48f1eb089e2e3ef2f6b7a38d2b583c527331d6e5ed | copied into the game folder by Install: loads the mod when the game starts
 gui/libffi-8.dll | 39696 | eff52743773eb550fcc6ce3efc37c85724502233b6b002a35496d828bd7b280a | needed by the module above
 gui/python312.zip | 3835482 | fb131c0ef7e35cc5250a74c8cd18744bf4115fb8163710711f3758d7df3d1f88 | the Python standard library

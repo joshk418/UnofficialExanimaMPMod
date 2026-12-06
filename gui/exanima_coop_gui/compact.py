@@ -303,6 +303,21 @@ def cursor_tip_position(pointer, size, work):
     return x, y
 
 
+def below_pointer_position(pointer, size, bounds, gap):
+    ""
+
+
+
+    px_, py_ = pointer
+    tw, th = size
+    left, top, right, bottom = bounds
+    x = max(left, min(px_, right - tw))
+    y = py_ + gap
+    if y + th > bottom:
+        y = py_ - gap - th
+    return x, max(top, min(y, bottom - th))
+
+
 
 
 def flow_rows(widths, avail, gap):

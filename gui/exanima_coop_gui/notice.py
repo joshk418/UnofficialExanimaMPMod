@@ -22,7 +22,7 @@ from .theme import px
 from .widgets import RoundButton, RoundFrame
 
 SETTINGS_KEY = "notice_seen"
-WAIT_S = 10
+WAIT_S = 0
 OK = "OK"
 QUIT = "Quit"
 TITLE = "Please read: a note for players"
@@ -66,9 +66,14 @@ def seed(settings, version=__version__):
     return settings
 
 
+def count_label(text, left):
+    ""
+    return "%s (%d)" % (text, left) if left > 0 else text
+
+
 def ok_label(left):
     ""
-    return "%s (%d)" % (OK, left) if left > 0 else OK
+    return count_label(OK, left)
 
 
 class NoticeGate(tk.Frame):

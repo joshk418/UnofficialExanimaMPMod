@@ -1,0 +1,12 @@
+{
+ "extras": [
+  {
+   "key": "start_torch",
+   "switch": "EXANIMA_COOP_START_TORCH",
+   "label": "Extra torches",
+   "tooltip": "Each new character starts with a torch in its bag, so nobody has to share one light. Characters that already exist are not changed. Applies in games you host; when you join a friend, the host's choice applies. Changes apply the next time you start the game.",
+   "default": false,
+   "applies": "host"
+  }
+ ]
+}

@@ -19,6 +19,9 @@ BRANDING_LINE = "%s by %s. %s %s" % (PRODUCT_NAME, PUBLISHER, NOT_AFFILIATED, LE
 
 PRIVACY_POINTER = "Privacy: see PRIVACY.md in the mod's folder (also on the mod's page)."
 
+
+NOTICE_LABEL = "AI disclosure"
+
 ABOUT_TIP = "%s %s" % (BRANDING_LINE, PRIVACY_POINTER)
 
 

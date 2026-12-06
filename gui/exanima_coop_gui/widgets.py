@@ -1,4 +1,4 @@
-"Bidabous vretheibrand plotiso."
+"Zosnoupoth plytheiband braebevourn."
 
 
 
@@ -367,7 +367,23 @@ class FolderTabs(Segmented):
         self._tab_w = max(px(tab_w), max([f.measure(str(l)) for _, l in options] + [0]) + px(40))
         self._gap = px(gap)
         self.on_selected = None
+
+
+        self.active = True
         self.configure(width=self._tab_w * max(1, len(self.options)))
+
+    def _click(self, e):
+        if not self.active and self.enabled:
+            v = self.options[self._index_at(e.x)][0]
+            if v in self.disabled:
+                if self.on_disabled:
+                    self.on_disabled(v)
+                return
+            self.value = v
+            if self.command:
+                self.command(v)
+            return
+        super()._click(e)
 
     def _draw(self):
         self.delete("all")
@@ -378,7 +394,7 @@ class FolderTabs(Segmented):
         lift = px(3)
         chosen = None
         for i, ((v, label), (x1, x2)) in enumerate(zip(self.options, folder_tab_spans(w, len(self.options), self._gap))):
-            sel = v == self.value
+            sel = self.active and v == self.value
             off = not self.enabled or v in self.disabled
             if sel:
                 y1, fill, outline = 1, T.FOLDER, T.FOLDER_EDGE
@@ -404,11 +420,18 @@ class FolderPanel(RoundFrame):
 
     def __init__(self, parent, fill=T.FOLDER, outline=T.FOLDER_EDGE, radius=12, pad=10):
         self.gap = None
+
+        self.square_right = False
         super().__init__(parent, fill=fill, outline=outline, radius=radius, pad=pad)
 
     def set_gap(self, span):
         if span != self.gap:
             self.gap = span
+            self._redraw()
+
+    def set_square_right(self, on):
+        if bool(on) != self.square_right:
+            self.square_right = bool(on)
             self._redraw()
 
     def _redraw(self, _e=None):
@@ -423,6 +446,10 @@ class FolderPanel(RoundFrame):
         c.create_rectangle(1, 1, 1 + r, 1 + r, fill=self.fill, outline="")
         c.create_line(1, 1, 1, 2 + r, fill=self.outline)
         c.create_line(1, 1, 2 + r, 1, fill=self.outline)
+        if self.square_right:
+            c.create_rectangle(w - 2 - r, 1, w - 1, 1 + r, fill=self.fill, outline="")
+            c.create_line(w - 2, 1, w - 2, 2 + r, fill=self.outline)
+            c.create_line(w - 2 - r, 1, w - 1, 1, fill=self.outline)
         if self.gap:
             x1, x2 = self.gap
 
@@ -910,13 +937,14 @@ class _TipPopup:
     def shown(self):
         return self.win is not None
 
-    def show(self, text, at=None, still=None):
+    def show(self, text, at=None, still=None, below=None):
         ""
+
 
 
         if not text or self.win is not None:
             return
-        from .compact import cursor_tip_position, tip_parts, tip_position
+        from .compact import below_pointer_position, cursor_tip_position, tip_parts, tip_position
 
         w = self.widget
         try:
@@ -943,7 +971,9 @@ class _TipPopup:
         try:
             win.update_idletasks()
             size = (win.winfo_reqwidth(), win.winfo_reqheight())
-            if at is not None:
+            if at is not None and below is not None:
+                x, y = below_pointer_position(at, size, below, gap=px(18))
+            elif at is not None:
                 x, y = cursor_tip_position(at, size, _tip_work_area(w))
                 if still is not None:
                     def follow(e):
@@ -978,15 +1008,24 @@ class Tooltip:
 
 
 
-    def __init__(self, widget, text_fn, at_cursor=False):
+    def __init__(self, widget, text_fn, at_cursor=False, also=(), below_pointer=False):
+        ""
+
+
+
         self.widget = widget
         self.text_fn = text_fn
         self.at_cursor = at_cursor
+        self.below_pointer = below_pointer
         self.popup = _TipPopup(widget)
         self._job = None
         self._shown_text = None
         widget.bind("<Enter>", self._schedule, add="+")
-        widget.bind("<Leave>", self._leave if at_cursor else self._hide, add="+")
+        widget.bind("<Leave>", self._leave if (at_cursor or also) else self._hide, add="+")
+        for part in also:
+            part.bind("<Enter>", self._schedule, add="+")
+            part.bind("<Leave>", self._leave, add="+")
+            part.bind("<ButtonPress>", self._hide, add="+")
         if at_cursor:
             widget.bind("<Motion>", self._moved, add="+")
         widget.bind("<ButtonPress>", self._hide, add="+")
@@ -1018,6 +1057,15 @@ class Tooltip:
     def _show(self, _e=None):
         self._job = None
         text = self._text()
+        if self.below_pointer:
+            try:
+                at = self.widget.winfo_pointerxy()
+                top = self.widget.winfo_toplevel()
+                bounds = (top.winfo_rootx(), top.winfo_rooty(), top.winfo_rootx() + top.winfo_width(), top.winfo_rooty() + top.winfo_height())
+            except tk.TclError:
+                return
+            self.popup.show(text, at=at, below=bounds)
+            return
         if not self.at_cursor:
             self.popup.show(text)
             return
@@ -1051,6 +1099,7 @@ class Tooltip:
 
     def _leave(self, e=None):
         ""
+
         try:
             x, y = self.widget.winfo_pointerxy()
         except tk.TclError:

@@ -1,13 +1,21 @@
-> [!CAUTION]
-> **WARNING: EXPERIMENTAL SOFTWARE, WRITTEN BY AI**
+> [!NOTE]
+> **AI DISCLOSURE: SOFTWARE BUILT WITH THE ASSISTANCE OF AI**
 >
-> This mod's code was written by AI. Nobody can easily audit the whole code base, so its full behaviour, and what it might do to your PC, cannot be reviewed in total. The developer did ask AI to review it for safety, but that is AI checking its own work: not a real safety net. The mod runs inside the game and changes it while it plays. Use it entirely at your own risk. If you are not comfortable with that, do not download it and do not run it.
+> This mod was built with the assistance of AI, under the developer's direction. The AI was the main coder; the developer, the main thinker. On the simpler, well-understood parts, such as the networking code, the AI was given more free rein. Where a problem needed new, out-of-the-box thinking, the concepts, the ideas and the way they were put together were the developer's own. So were the artistic vision, staying true to the original game, and the design decisions that follow from it.
+>
+> Most of the developer's time goes into keeping the AI honest: building test frameworks, running them, and proving each change works before it ships. Nothing is taken on the AI's word. That discipline is what keeps the mod moving steadily forward, release after release.
+>
+> **What it does on your PC.** It runs inside Exanima while you play and changes how the game behaves, so you can play together. It connects only to your friends' games through Steam, plus one check with GitHub at start for a newer version, which you can turn off. No account, no analytics, no server of its own. Its settings, logs and co-op saves stay in one folder, `%APPDATA%\ExanimaCoop`.
+>
+> **How each release is checked.** It's scanned with Microsoft Defender and VirusTotal, and the VirusTotal link is on the release page. The download holds only the mod's own programs and standard Python files, each listed with what it is for. An automated test suite runs before every release.
+>
+> **The risk.** It's an unofficial mod, still in active development. It is tested extensively, but it isn't possible or practical for the developer to read and vet every single line of code by eye. That leaves a gap between what has been tested and what has been fully understood, and that gap carries a risk. The realistic worst case is a crash, a glitch, or a lost or damaged save, so keep backups. Anything beyond that is unlikely and was never the intent, but it can't be ruled out entirely. If you're not comfortable with that, don't install it.
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 >
 > See LICENSE.txt sections 9 and 10.
 
-# Unofficial Exanima Multiplayer Mod 0.6.9
+# Unofficial Exanima Multiplayer Mod 0.7.0
 
 Play Exanima together online. One player hosts; up to three friends join from their own PCs, each with their own
 character.
@@ -50,7 +58,7 @@ leave them visible in screenshots and videos, so nobody mistakes the mod for the
 - [Licence](#licence)
 
 ## Read this first
-- 0.6.9 is an early release. It's in decent shape, but not finished.
+- 0.7.0 is an early release. It's in decent shape, but not finished.
 - Expect bugs, known and unknown. Some can end a session.
 - Keep a checkpoint, and back up your saves (see [Saves](#saves)).
 - Play it and tell us what breaks. Every report helps the next version. The known issues are in the release notes
@@ -75,14 +83,14 @@ Every player needs:
 - Windows 10 or 11 (64-bit).
 - Exanima on Steam, game version **V 0.9.5.2g** (Steam build 25803178).
 - Steam running and online.
-- This mod, the same version for everyone (0.6.9).
+- This mod, the same version for everyone (0.7.0).
 
 **The host needs a good upload.** The host sends the game to every friend. For smooth fights, plan on about 2 Mbit/s of upload per friend (about 6 Mbit/s for three friends). The player with the best upload should host; you can test yours at any speed-test site.
 
 Nothing else to install: everything the mod uses is in the download.
 
 ## Installation
-1. Back up your saves (see [Saves](#saves)). Download `UEMM-0.6.9-Heal.zip` from this fork's Releases page.
+1. Back up your saves (see [Saves](#saves)). Download `UEMM-0.7.0-Heal.zip` from this fork's Releases page.
 2. Unzip it into its own folder, for example in your Documents. Keep the files together.
 3. Start **Play UEMM + Heal.cmd** for the heal mod, or **Exanima Co-op.exe** for plain UEMM.
 4. The first time, read the licence and choose **I agree**.
@@ -222,7 +230,7 @@ updating, and keep a backup while you test this release.
   account (see [Support and bug reports](#support-and-bug-reports)).
 
 ## Known issues and limitations
-The full list is in the release notes for 0.6.9, on the Releases page.
+The full list is in the release notes for 0.7.0, on the Releases page.
 
 The main limits:
 - Steam only. Hosting and joining by address come later.

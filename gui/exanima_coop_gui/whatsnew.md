@@ -1,10 +1,18 @@
-# UEMM 0.6.9
-Released 2026-11-29
+# UEMM 0.7.0
+Released 2026-12-04
 
-> [!CAUTION]
-> **WARNING: EXPERIMENTAL SOFTWARE, WRITTEN BY AI**
+> [!NOTE]
+> **AI DISCLOSURE: SOFTWARE BUILT WITH THE ASSISTANCE OF AI**
 >
-> This mod's code was written by AI. Nobody can easily audit the whole code base, so its full behaviour, and what it might do to your PC, cannot be reviewed in total. The developer did ask AI to review it for safety, but that is AI checking its own work: not a real safety net. The mod runs inside the game and changes it while it plays. Use it entirely at your own risk. If you are not comfortable with that, do not download it and do not run it.
+> This mod was built with the assistance of AI, under the developer's direction. The AI was the main coder; the developer, the main thinker. On the simpler, well-understood parts, such as the networking code, the AI was given more free rein. Where a problem needed new, out-of-the-box thinking, the concepts, the ideas and the way they were put together were the developer's own. So were the artistic vision, staying true to the original game, and the design decisions that follow from it.
+>
+> Most of the developer's time goes into keeping the AI honest: building test frameworks, running them, and proving each change works before it ships. Nothing is taken on the AI's word. That discipline is what keeps the mod moving steadily forward, release after release.
+>
+> **What it does on your PC.** It runs inside Exanima while you play and changes how the game behaves, so you can play together. It connects only to your friends' games through Steam, plus one check with GitHub at start for a newer version, which you can turn off. No account, no analytics, no server of its own. Its settings, logs and co-op saves stay in one folder, `%APPDATA%\ExanimaCoop`.
+>
+> **How each release is checked.** It's scanned with Microsoft Defender and VirusTotal, and the VirusTotal link is on the release page. The download holds only the mod's own programs and standard Python files, each listed with what it is for. An automated test suite runs before every release.
+>
+> **The risk.** It's an unofficial mod, still in active development. It is tested extensively, but it isn't possible or practical for the developer to read and vet every single line of code by eye. That leaves a gap between what has been tested and what has been fully understood, and that gap carries a risk. The realistic worst case is a crash, a glitch, or a lost or damaged save, so keep backups. Anything beyond that is unlikely and was never the intent, but it can't be ruled out entirely. If you're not comfortable with that, don't install it.
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 >
@@ -24,11 +32,19 @@ Released 2026-11-29
 - **The F1 panel.** Who's here, their ping, the join code.
 - **A launcher that just works.** Finds your game, installs in one click, checks versions, and writes your bug reports.
 
-## New in 0.6.9
-- The host can now save the game under a name they choose: press Escape, choose SAVE, type a name and press Save; a name that is taken asks before it is replaced. The save keeps the game as it was when the menu was opened. Think of it as a branch of your game: it appears in CONTINUE under that name, right under the game being played, with every friend's character in it, and when you continue it, that branch carries on from there. To keep a moment for later, save a new branch. A named save stays usable after a death: how strictly you play is up to your group. Before, a co-op game had only its one save.
-- Continuing a saved game no longer swaps a friend's character for a copy of the host's: we found the cause and fixed it. Before, a friend's character could be missing, with a copy of the host's character in its place, and the menu said their character was elsewhere. A save that was already damaged before this version stays damaged: start from an older save or a new game.
-- Saved co-op games from the previous version carry over. Going back to the previous version afterwards is not recommended: with many saved games, older ones can lose track of which friend plays which character.
-- Everyone in a session needs this version, so update together: named saves and the fix for the copied character need the host on this version.
+## New in 0.7.0
+- The launcher's first screen is now a plain AI disclosure: how the mod was built, what it does on your PC, how each release is checked, and the risk. The note after it no longer makes you wait.
+- When you host, your camera no longer swings when a friend turns their character. Before, near a friend, their mouse could turn the host's view, even all the way round.
+- New: the launcher has a new Extras tab. Its first option, Extra torches, gives every new character a torch in its bag, so nobody has to share one light. It's off unless the host turns it on, and characters that already exist are not changed.
+- The host's game no longer closes in two rare cases: at a level change shortly after a character left the level (a summoned creature that ended, for example), and when an enemy woke up on a steep spot. Before, the host's game could close there, ending the session for everyone.
+- When a friend joins, rejoins or arrives from a level change, the host's open inventory, loot or chest window now closes, and nothing in it is lost. Before, the host could lose items from their own inventory, even a quest key, when a friend reconnected.
+- Faels and demons now look the same on every player's screen: their tails and wings stay with the body. Before, on a friend's screen, a Fael's tail could come loose and be left behind.
+- After a level change, a friend's character no longer hops to a nearby spot when they take it over. Before, the host could see it appear in one place and jump to another about a second later.
+- A knocked-out friend now lies naturally on your screen while they are out. Before, their legs could stay twisted in an odd pose until they woke up.
+- During a level change, a friend still loading the new level now sees what it is waiting for, with a progress bar. Before, the screen stayed plain black, so a slow download looked like a hang.
+- A friend joining on a slow connection now keeps the character they chose while it is still downloading. Before, after three minutes another friend could take that character.
+- The launcher now finds the game when the Steam folder's name has letters outside plain English. Before, it could not find the game there.
+- Everyone in a session needs this version: it cannot play together with the current release.
 
 ## Known issues
 Not fixed yet:
@@ -54,6 +70,8 @@ Objects and items:
 - Rarely, a loose object, a dropped item or a carried bag shows differently on another player's screen: it jumps, is
   flung, or shows twice. The items inside agree. Tell us if one goes missing or doubles.
 - Using objects as tools, like wedging a lever or a door with a pot, is tested less.
+- An item the host is holding on the mouse pointer while a friend joins, rejoins or arrives can still be lost. Put
+  it down first.
 
 Other:
 - A late joiner may see someone's clothing colours or weapon quality differently.

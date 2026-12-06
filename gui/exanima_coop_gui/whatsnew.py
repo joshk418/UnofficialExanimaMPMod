@@ -10,6 +10,8 @@
 import os
 import re
 
+from .about import NOTICE_LABEL
+
 BUNDLED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "whatsnew.md")
 TITLE = "What's new"
 MISSING = "The release notes come with the release package; this copy of the launcher has none."
@@ -40,12 +42,16 @@ def inline(text):
     return _EMPH.sub("", _LINK.sub(r"\1", text)).strip()
 
 
-_ALERT = re.compile(r"^\[!(CAUTION|WARNING)\]$", re.I)
+_ALERT = re.compile(r"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$", re.I)
 _BOLD_LINE = re.compile(r"^(\*\*|__)(.+)\1$")
+_BOLD_LEAD = re.compile(r"^(\*\*|__)(.+?)\1\s+(\S.*)$")
 
 
 def parse(md, limit=MAX_CHARS):
     ""
+
+
+
 
 
 
@@ -58,16 +64,24 @@ def parse(md, limit=MAX_CHARS):
         s = line.strip()
         if s.startswith(">"):
             q = s[1:].strip()
-            if _ALERT.match(q):
+            m = _ALERT.match(q)
+            if m:
                 alert, cur = True, None
+                if m.group(1).upper() != "WARNING":
+                    blocks.append(["notice_label", NOTICE_LABEL])
                 continue
             if not q:
                 cur = None
                 continue
-            kind = "caution" if alert else "text"
+            kind = "notice" if alert else "text"
+            lead = _BOLD_LEAD.match(q) if alert and cur is None else None
             if alert and _BOLD_LINE.match(q):
-                blocks.append(["caution_title", inline(q)])
+                blocks.append(["notice_title", inline(q)])
                 cur = None
+            elif lead:
+                blocks.append(["notice_lead", inline(lead.group(2))])
+                cur = [kind, inline(lead.group(3))]
+                blocks.append(cur)
             elif cur is not None and cur[0] == kind:
                 cur[1] = (cur[1] + " " + inline(q)).strip()
             else:

@@ -3,7 +3,7 @@
 Unofficial Exanima Multiplayer Mod by Veliathon. Not affiliated with or endorsed by Bare Mettle Entertainment.
 Requires your own legitimate copy of Exanima.
 
-**Read the warning first.** This mod is experimental software, written by AI. Use it entirely at your own risk: see the warning at the top of the README.
+**Read the notice first.** This mod was built with the assistance of AI. See the notice at the top of the README: what it does on your PC, how each release is checked, and the risk.
 
 This note explains what information the mod uses, where it goes, and who can see it. The mod has no account, no
 analytics and no server of its own.

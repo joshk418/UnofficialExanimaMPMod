@@ -315,6 +315,9 @@ DEFAULTS = {
 
 
     "risk_ack": "",
+
+
+    "extras": {},
 }
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -338,6 +341,7 @@ def _clean(raw):
     s = dict(DEFAULTS)
     s["last_body"] = {}
     s["licence_accepted"] = {}
+    s["extras"] = {}
     s["friend_names"] = list(DEFAULT_FRIEND_NAMES)
     s["friend_types"] = ["unknown"] * 3
     if not isinstance(raw, dict):
@@ -378,6 +382,10 @@ def _clean(raw):
     if isinstance(lb, dict):
 
         s["last_body"] = {str(k): v.strip()[:40] for k, v in lb.items() if isinstance(v, str) and v.strip()}
+    ex = raw.get("extras")
+    if isinstance(ex, dict):
+
+        s["extras"] = {str(k)[:60]: v for k, v in list(ex.items())[:64] if isinstance(v, bool)}
     s["licence_accepted"] = clean_licence_record(raw.get("licence_accepted"))
     if isinstance(raw.get("notice_seen"), str):
         s["notice_seen"] = raw["notice_seen"][:40]

@@ -77,7 +77,7 @@ NEXT_FAILED = RETRY + " Steam must be signed in to the account that owns Exanima
 NEXT_NOT_REPLACED = ("Click %s again: it first moves the old copy aside (nothing is deleted). Then paste in "
                      "Steam's console again: Ctrl+V, then Enter." % BUTTON)
 
-STEP_OF = {"blocked": 1, "not_replaced": 1, "failed": 1, "waiting": 2, "downloading": 3, "ready": 4, "mismatch": 1, "idle": 1}
+STEP_OF = {"not_replaced": 1, "failed": 1, "idle": 1, "mismatch": 1, "waiting": 2, "downloading": 3, "ready": 4, "blocked": 1}
 
 
 
