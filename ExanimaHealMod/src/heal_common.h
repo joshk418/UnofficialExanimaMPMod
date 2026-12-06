@@ -98,7 +98,6 @@ struct Config {
     int overlay_margin_y = 24;
     std::string light_mode = "screen";
     std::string light_hotkey = "F9";
-    std::string light_probe_hotkey = "F10";
     float light_glow = 0.50f;
     bool light_auto = true;
 };
@@ -199,8 +198,6 @@ inline Config load_config(const std::filesystem::path& path, Log& log) {
     if (cfg.light_mode.empty()) cfg.light_mode = "screen";
     cfg.light_hotkey = json_value(text, "light_hotkey");
     if (cfg.light_hotkey.empty()) cfg.light_hotkey = "F9";
-    cfg.light_probe_hotkey = json_value(text, "light_probe_hotkey");
-    if (cfg.light_probe_hotkey.empty()) cfg.light_probe_hotkey = "F10";
     cfg.light_glow = json_float(text, "light_glow", cfg.light_glow);
     cfg.light_auto = json_bool(text, "light_auto", cfg.light_auto);
 
