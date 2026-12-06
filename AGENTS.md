@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-- UEMM 0.6.9 distribution/fork: a Python/Tk launcher plus prebuilt co-op DLLs. It is not the full multiplayer source.
+- UEMM 0.7.0 distribution/fork: a Python/Tk launcher plus prebuilt co-op DLLs. It is not the full multiplayer source.
 - Core binaries `gui/coop_launcher.dll`, `gui/game-files/exanima_coop.dll`, and `gui/game-files/winmm.dll` are shipped artifacts. Do not try to rebuild or patch them here.
 - `coop_launcher.dll` contains the game version/hash gate. Do not attempt a wrapper-exe approach; the heal mod uses late injection instead.
 - Launcher source is `gui/exanima_coop_gui`. The bundled Python/Tk files under `gui/` are vendored runtime, not app code.
@@ -32,11 +32,11 @@ cmake --build ExanimaHealMod/build
 
 ## Verified game memory and renderer facts
 
-- Target: Exanima `V 0.9.5.2g`, Steam build `25803178`, UEMM `0.6.9`.
+- Target: Exanima `V 0.9.5.2g`, Steam build `25803178`, UEMM `0.7.0`.
 - Player global slot: `0x1004F0830`.
 - Current layout: red `+0xD5C`, Focus `+0xD74`, Focus cap `+0xD78`, max health `+0x103C`; scanner match field `+0xD70` (yellow/display `+0xD58`).
-- Do not use the public `0xE80/0xE6C/0xE84` offsets. They are for `0.9.5.2c` and are absent from `0.9.5.2g`.
-- Defaults: F8 or a button click heals `0.05` red for `0.25` Focus. Dead/full-red casts are rejected. `partial_cast` (default on) scales a below-cost cast instead of refusing: all remaining Focus is spent and the heal is reduced by the same fraction; only zero Focus is rejected.
+- Do not use the public `0xE80/0xE6C/0xE84` offsets. They are for `0.9.5.2c` and are absent from `0.9.5.2g`; the scanner keeps them only as a `0.9.5.2c` fallback layout.
+- Shipped defaults: F8 or a button click heals `0.05` red for `0.25` Focus. Dead/full-red casts are rejected. `partial_cast` (default on) scales a below-cost cast instead of refusing: all remaining Focus is spent and the heal is reduced by the same fraction; only zero Focus is rejected.
 - Light: `light_mode` defaults to `screen`. F9 or the lantern button toggles a screen brightening that costs no Focus, is refused by nothing, and is remembered in `%APPDATA%\ExanimaHealMod\light_state.txt`. It is a screen effect, not a game light: it casts no shadows and writes no game memory.
 - The scanner can log `player pointer did not match a known layout` at the main menu. That is normal until a save is loaded.
 - The game renders through **OpenGL** (`opengl32.dll` loaded dynamically; the exe has no Direct3D imports). Do not assume D3D hooks.
@@ -51,8 +51,12 @@ cmake --build ExanimaHealMod/build
 - `ExanimaHealMod/README.md` is the canonical usage/config doc; the mirror copies it to `HEAL-MOD.txt`, appends it to the release README, and includes it in the release notes.
 - Release notes link to the upstream release instead of copying its body. They contain only the fork/heal-mod information and docs.
 - It does not update `main`, and it skips when a release for that mod version already exists. Bump `ExanimaHealMod/VERSION` to cut a new release.
-- Test the packaging step locally with:
-  `GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=joshk418/UnofficialExanimaMPMod python .github/scripts/mirror_upstream_release.py`
+- Test the packaging step locally with (PowerShell):
+  ```powershell
+  $env:GITHUB_TOKEN = (gh auth token)
+  $env:GITHUB_REPOSITORY = "joshk418/UnofficialExanimaMPMod"
+  python .github/scripts/mirror_upstream_release.py
+  ```
 
 ## Verification
 
