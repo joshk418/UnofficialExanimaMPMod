@@ -84,6 +84,16 @@ Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`;
 
 The default ratio is **0.2 red health per 1.0 Focus** (`0.05 / 0.25`). To make healing cheaper or stronger, change `heal_amount` and `focus_cost`; the DLL applies the clamps above.
 
+## Versioning
+
+`ExanimaHealMod/VERSION` holds the heal mod's own version, for example `0.1.0`. It is independent of the co-op mod's version:
+
+- releases are tagged `heal-v<version>`, so a new release is cut by bumping this file rather than by deleting the previous one;
+- the release asset is `UEMM-<co-op version>-Heal-<version>.zip`;
+- the DLL logs `heal_spell <version> loaded` at startup, and `HEAL-MOD.txt` inside the zip states the version.
+
+Bump the patch number for fixes, the minor number for features, and the major number when the baseline changes (a new game build, or re-verified offsets).
+
 ## Logs
 
 - `%APPDATA%\ExanimaHealMod\watcher.log`

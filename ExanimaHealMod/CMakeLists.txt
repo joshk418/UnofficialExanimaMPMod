@@ -14,6 +14,13 @@ target_link_libraries(heal_spell PRIVATE psapi minhook)
 target_include_directories(heal_spell PRIVATE third_party/minhook/include)
 set_target_properties(heal_spell PROPERTIES PREFIX "" OUTPUT_NAME "heal_spell")
 
+file(READ "${CMAKE_SOURCE_DIR}/VERSION" HEAL_MOD_VERSION)
+string(STRIP "${HEAL_MOD_VERSION}" HEAL_MOD_VERSION)
+if(NOT HEAL_MOD_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+    message(FATAL_ERROR "ExanimaHealMod/VERSION must look like 0.0.1, got '${HEAL_MOD_VERSION}'")
+endif()
+target_compile_definitions(heal_spell PRIVATE HEAL_MOD_VERSION="${HEAL_MOD_VERSION}")
+
 add_executable(heal_watcher src/heal_watcher.cpp)
 target_link_libraries(heal_watcher PRIVATE psapi)
 

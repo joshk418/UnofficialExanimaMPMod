@@ -55,6 +55,16 @@ def version_key(tag):
     return tuple(int(part) for part in match.group(1).split(".")) if match else ()
 
 
+def mod_version():
+    path = ROOT / "ExanimaHealMod" / "VERSION"
+    if not path.is_file():
+        fail(f"missing heal-mod version file: {path}")
+    value = path.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", value):
+        fail(f"heal-mod version must look like 0.1.0, got {value!r}")
+    return value
+
+
 def latest_stable_release():
     releases = api(f"/repos/{UPSTREAM}/releases?per_page=100")
     stable = [release for release in releases if not release.get("draft") and not release.get("prerelease")]
@@ -165,18 +175,20 @@ def demote_headings(text):
     return "\n".join("#" + line if re.match(r"^#{2,6} ", line) else line for line in text.splitlines())
 
 
-def write_heal_readme(staging, text):
-    (staging / "HEAL-MOD.txt").write_text(text, encoding="utf-8", newline="\r\n")
+def write_heal_readme(staging, text, heal_version, tag):
+    header = f"Heal mod {heal_version} (bundles upstream {tag}).\n\n"
+    (staging / "HEAL-MOD.txt").write_text(header + text, encoding="utf-8", newline="\r\n")
 
 
-def append_heal_readme(staging, text, zip_name):
+def append_heal_readme(staging, text, zip_name, heal_version):
     readme = staging / "README.md"
     if not readme.is_file():
         return
     section = (
         "\n\n---\n\n"
         "## Heal mod (fork addition)\n\n"
-        f"This fork release asset is `{zip_name}`. Start `Play UEMM + Heal.cmd` for the heal mod.\n\n"
+        f"This fork release asset is `{zip_name}`. Heal mod version {heal_version}. "
+        "Start `Play UEMM + Heal.cmd` for the heal mod.\n\n"
         + without_h1(text)
     )
     readme.write_text(readme.read_text(encoding="utf-8").rstrip() + section, encoding="utf-8")
@@ -196,11 +208,12 @@ def main():
         set_output("skip", "true")
         return
 
+    heal_version = mod_version()
     tag = release["tag_name"]
-    mirror_tag = f"{tag}-heal"
+    mirror_tag = f"heal-v{heal_version}"
     existing = existing_release(mirror_tag)
     if existing:
-        print(f"Already mirrored upstream release {tag} as {mirror_tag}.")
+        print(f"Heal mod {heal_version} is already released as {mirror_tag}.")
         set_output("skip", "true")
         return
 
@@ -234,9 +247,9 @@ def main():
 
         copy_heal_mod(staging)
         heal_text = heal_readme_text()
-        zip_name = f"UEMM-{version}-Heal.zip"
-        write_heal_readme(staging, heal_text)
-        append_heal_readme(staging, heal_text, zip_name)
+        zip_name = f"UEMM-{version}-Heal-{heal_version}.zip"
+        write_heal_readme(staging, heal_text, heal_version, tag)
+        append_heal_readme(staging, heal_text, zip_name, heal_version)
 
         zip_path = DIST / zip_name
         build_zip(staging, zip_path)
@@ -247,7 +260,7 @@ def main():
     upstream_releases = f"https://github.com/{UPSTREAM}/releases"
     header = (
         f"> [!IMPORTANT]\n"
-        f"> This is a fork release, not an official upstream release. It mirrors upstream [`{tag}`]({upstream_release}) and adds the heal mod.\n"
+        f"> This is a fork release, not an official upstream release. It bundles upstream [`{tag}`]({upstream_release}) with heal mod {heal_version}.\n"
         f"> Download `{zip_name}` and start `Play UEMM + Heal.cmd`.\n"
         f"> Upstream release notes and downloads: [all releases]({upstream_releases})\n\n"
     )
@@ -257,6 +270,7 @@ def main():
 
 ---
 
+Heal mod version: `{heal_version}`
 Fork asset SHA-256: `{mirror_sha}`
 """
     body = body.replace("\r\n", "\n").replace("\r", "\n")
@@ -265,7 +279,7 @@ Fork asset SHA-256: `{mirror_sha}`
 
     set_output("skip", "false")
     set_output("tag", mirror_tag)
-    set_output("title", f"{release.get('name') or f'Unofficial Exanima Multiplayer Mod {version}'} + Heal Mod")
+    set_output("title", f"{release.get('name') or f'Unofficial Exanima Multiplayer Mod {version}'} + Heal Mod {heal_version}")
     set_output("asset", zip_path.as_posix())
     set_output("body", body_path.as_posix())
     print(f"Prepared {zip_path} ({mirror_sha}).")

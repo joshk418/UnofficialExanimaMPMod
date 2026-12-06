@@ -21,6 +21,7 @@ cmake --build ExanimaHealMod/build
 
 - VS 18 path used here:
   `C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat`
+- `ExanimaHealMod/VERSION` holds the heal mod's own semantic version. CMake embeds it in `heal_spell.dll` and the release mirror uses it for the release tag, so keep it valid (`0.1.0` style).
 - Outputs: `ExanimaHealMod/bin/heal_spell.dll` and `ExanimaHealMod/bin/heal_watcher.exe`.
 - The build uses the static MSVC runtime (`MultiThreaded`). Keep it static so release packages do not need `msvcp140.dll` or `vcruntime140_1.dll`.
 - `config.json` is copied to `bin/` only when `heal_spell` relinks. If you edit config alone, copy it to `ExanimaHealMod/bin/config.json` manually; the DLL reads that copy.
@@ -46,10 +47,10 @@ cmake --build ExanimaHealMod/build
 
 - `.github/workflows/mirror-upstream-release.yml` runs on push to `main`, daily on a schedule, and by manual dispatch.
 - It mirrors the newest stable upstream GitHub release only. Tags without a published release (such as `v0.7.0-proto.5`) are ignored.
-- It creates `<upstream-tag>-heal` with `UEMM-<version>-Heal.zip`, containing the upstream asset plus `ExanimaHealMod/` and `Play UEMM + Heal.cmd`.
+- It creates `heal-v<mod-version>` (from `ExanimaHealMod/VERSION`) with `UEMM-<co-op version>-Heal-<mod-version>.zip`, containing the upstream asset plus `ExanimaHealMod/` and `Play UEMM + Heal.cmd`.
 - `ExanimaHealMod/README.md` is the canonical usage/config doc; the mirror copies it to `HEAL-MOD.txt`, appends it to the release README, and includes it in the release notes.
 - Release notes link to the upstream release instead of copying its body. They contain only the fork/heal-mod information and docs.
-- It does not update `main`, and it skips when the fork release already exists.
+- It does not update `main`, and it skips when a release for that mod version already exists. Bump `ExanimaHealMod/VERSION` to cut a new release.
 - Test the packaging step locally with:
   `GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=joshk418/UnofficialExanimaMPMod python .github/scripts/mirror_upstream_release.py`
 

@@ -3,6 +3,10 @@
 #include "heal_memory.h"
 #include "heal_overlay.h"
 
+#ifndef HEAL_MOD_VERSION
+#define HEAL_MOD_VERSION "dev"
+#endif
+
 namespace {
 
 heal::Log g_log;
@@ -165,7 +169,7 @@ void trigger_probe(uintptr_t base) {
 
 DWORD WINAPI worker_thread(LPVOID) {
     g_log.open(heal::appdata_dir() / L"heal_spell.log");
-    g_log.write("heal_spell loaded");
+    g_log.write(std::string("heal_spell ") + HEAL_MOD_VERSION + " loaded");
     g_config = heal::load_config(heal::module_dir(g_self) / L"config.json", g_log);
     g_hotkey = heal::vk_from_name(g_config.hotkey, VK_F8);
     heal::overlay::start(&g_config, &g_ovshared, &g_log);
