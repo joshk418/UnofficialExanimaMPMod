@@ -48,8 +48,9 @@ cmake --build ExanimaHealMod/build
 - `.github/workflows/mirror-upstream-release.yml` runs on push to `main`, daily on a schedule, and by manual dispatch.
 - It mirrors the newest stable upstream GitHub release only. Tags without a published release (such as `v0.7.0-proto.5`) are ignored.
 - It creates `heal-v<mod-version>` (from `ExanimaHealMod/VERSION`) with `UEMM-<co-op version>-Heal-<mod-version>.zip`, containing the upstream asset plus `ExanimaHealMod/` and `Play UEMM + Heal.cmd`.
-- `ExanimaHealMod/README.md` is the canonical usage/config doc; the mirror copies it to `HEAL-MOD.txt`, appends it to the release README, and includes it in the release notes.
-- Release notes link to the upstream release instead of copying its body. They contain only the fork/heal-mod information and docs.
+- `ExanimaHealMod/README.md` is the canonical usage/config doc; the mirror copies it to `HEAL-MOD.txt`, appends it to the release README, and links to it from the release notes instead of embedding it.
+- Release notes are a changelog: a fork notice, "What's changed in heal mod <version>" (commits since the previous `heal-v*` release with merges excluded, plus the bundled upstream version change), then a "More information" section linking to `ExanimaHealMod/README.md` and the upstream releases. They never copy the upstream release body.
+- `ExanimaHealMod/CHANGELOG.md` is optional. If it exists, the `## <version>` section matching `ExanimaHealMod/VERSION` is published as "Highlights" above the commit list; if it is missing or has no matching section, the notes fall back to the commit list alone.
 - It does not update `main`, and it skips when a release for that mod version already exists. Bump `ExanimaHealMod/VERSION` to cut a new release.
 - Test the packaging step locally with (PowerShell):
   ```powershell

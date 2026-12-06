@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -16,6 +17,8 @@ TOKEN = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path(__file__).resolve().parents[2])
 DIST = ROOT / "dist"
 API = "https://api.github.com"
+HEAL_TAG_PREFIX = "heal-v"
+MAX_CHANGELOG_ENTRIES = 50
 
 
 def fail(message):
@@ -73,9 +76,25 @@ def latest_stable_release():
     return max(stable, key=lambda release: (version_key(release.get("tag_name")), release.get("published_at") or ""))
 
 
-def existing_release(tag):
-    releases = api(f"/repos/{REPO}/releases?per_page=100")
+def fork_releases():
+    return api(f"/repos/{REPO}/releases?per_page=100")
+
+
+def existing_release(releases, tag):
     return next((release for release in releases if release.get("tag_name") == tag), None)
+
+
+def previous_heal_release(releases, current_tag):
+    candidates = [
+        release
+        for release in releases
+        if not release.get("draft")
+        and (release.get("tag_name") or "").startswith(HEAL_TAG_PREFIX)
+        and release.get("tag_name") != current_tag
+    ]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda release: (version_key(release.get("tag_name")), release.get("published_at") or ""))
 
 
 def sha256(path):
@@ -171,8 +190,132 @@ def without_h1(text):
     return "\n".join(lines).strip() + "\n"
 
 
-def demote_headings(text):
-    return "\n".join("#" + line if re.match(r"^#{2,6} ", line) else line for line in text.splitlines())
+def head_ref():
+    return os.environ.get("GITHUB_SHA") or "main"
+
+
+def commit_bullets(commits):
+    bullets = []
+    for commit in commits:
+        if len(commit.get("parents", [])) > 1:
+            continue
+        message = (commit.get("commit", {}).get("message") or "").splitlines()
+        subject = message[0].strip() if message else ""
+        if not subject:
+            continue
+        sha = (commit.get("sha") or "")[:7]
+        url = commit.get("html_url") or ""
+        bullets.append(f"- {subject} ([`{sha}`]({url}))" if sha and url else f"- {subject}")
+    return bullets
+
+
+def limited(bullets, at_least=False):
+    if len(bullets) <= MAX_CHANGELOG_ENTRIES:
+        return bullets
+    omitted = len(bullets) - MAX_CHANGELOG_ENTRIES
+    kept = bullets[-MAX_CHANGELOG_ENTRIES:]
+    prefix = "at least " if at_least else ""
+    return kept + [f"- …and {prefix}{omitted} earlier commit{'s' if omitted != 1 else ''}."]
+
+
+def commits_since(base, head):
+    try:
+        compare = api(f"/repos/{REPO}/compare/{base}...{head}")
+    except (urllib.error.HTTPError, urllib.error.URLError) as error:
+        print(f"warning: could not compare {base}...{head}: {error}", file=sys.stderr)
+        return None, 0
+    return compare.get("commits", []), compare.get("total_commits", 0)
+
+
+def heal_mod_commits(head):
+    try:
+        commits = api(f"/repos/{REPO}/commits?path=ExanimaHealMod&sha={head}&per_page={MAX_CHANGELOG_ENTRIES + 1}")
+    except (urllib.error.HTTPError, urllib.error.URLError) as error:
+        print(f"warning: could not list heal-mod commits: {error}", file=sys.stderr)
+        return None
+    return list(reversed(commits))
+
+
+def curated_highlights(heal_version):
+    path = ROOT / "ExanimaHealMod" / "CHANGELOG.md"
+    if not path.is_file():
+        return ""
+    heading = re.compile(r"^##\s+\[?v?" + re.escape(heal_version) + r"\]?(?:\s|$)")
+    collected = []
+    capturing = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            if capturing:
+                break
+            capturing = bool(heading.match(line))
+            continue
+        if capturing:
+            collected.append(line)
+    return "\n".join(collected).strip()
+
+
+def bundled_upstream_version(release):
+    for asset in release.get("assets", []) or []:
+        match = re.match(r"^UEMM-(.+)-Heal-\d+(?:\.\d+)*\.zip$", asset.get("name", ""), re.IGNORECASE)
+        if match:
+            return match.group(1)
+    return None
+
+
+def upstream_bullet(previous, tag, version, upstream_release_url):
+    previous_version = bundled_upstream_version(previous) if previous else None
+    if previous_version and previous_version != version:
+        return f"- Updated the bundled upstream mod from `{previous_version}` to [`{tag}`]({upstream_release_url})."
+    if previous_version:
+        return f"- The bundled upstream mod is unchanged at [`{tag}`]({upstream_release_url})."
+    return f"- Bundles upstream [`{tag}`]({upstream_release_url})."
+
+
+def changelog_blocks(heal_version, previous, head, tag, version, upstream_release_url):
+    blocks = []
+
+    highlights = curated_highlights(heal_version)
+    if highlights:
+        blocks.append("### Highlights\n\n" + highlights)
+
+    if previous:
+        previous_tag = previous.get("tag_name", "")
+        commits, total = commits_since(previous_tag, head)
+        if commits is None:
+            blocks.append(f"### Commits since {previous_tag}\n\nChanges since `{previous_tag}` could not be determined.")
+        else:
+            bullets = limited(commit_bullets(commits))
+            if total > len(commits):
+                bullets.append("- …and earlier commits omitted by the GitHub compare API.")
+            body = "\n".join(bullets) if bullets else f"No commits since `{previous_tag}`."
+            blocks.append(f"### Commits since {previous_tag}\n\n{body}")
+    else:
+        commits = heal_mod_commits(head)
+        if commits is None:
+            blocks.append("### Commits\n\nThe commit list could not be determined.")
+        else:
+            bullets = limited(commit_bullets(commits), at_least=True)
+            body = "\n".join(bullets) if bullets else "No commits touch `ExanimaHealMod/`."
+            blocks.append(f"### Commits\n\nFirst heal mod release. Commits touching `ExanimaHealMod/`:\n\n{body}")
+
+    blocks.append("### Upstream\n\n" + upstream_bullet(previous, tag, version, upstream_release_url))
+    return blocks
+
+
+def release_body(heal_version, mirror_tag, tag, version, zip_name, mirror_sha, previous, head, upstream_release_url, upstream_releases):
+    readme_url = f"https://github.com/{REPO}/blob/{mirror_tag}/ExanimaHealMod/README.md"
+    blocks = [
+        f"> [!IMPORTANT]\n"
+        f"> This is a fork release, not an official upstream release. It bundles upstream [`{tag}`]({upstream_release_url}) with heal mod {heal_version}.\n"
+        f"> Download `{zip_name}` and start `Play UEMM + Heal.cmd`.",
+        f"## What's changed in heal mod {heal_version}",
+        *changelog_blocks(heal_version, previous, head, tag, version, upstream_release_url),
+        "## More information\n\n"
+        f"- Heal mod usage, configuration, and build notes: [`ExanimaHealMod/README.md`]({readme_url}), also shipped in the zip as `HEAL-MOD.txt`\n"
+        f"- Upstream release notes and downloads: [all releases]({upstream_releases})",
+        f"---\n\nHeal mod version: `{heal_version}`\nFork asset SHA-256: `{mirror_sha}`",
+    ]
+    return "\n\n".join(block.strip() for block in blocks if block.strip()) + "\n"
 
 
 def write_heal_readme(staging, text, heal_version, tag):
@@ -210,8 +353,9 @@ def main():
 
     heal_version = mod_version()
     tag = release["tag_name"]
-    mirror_tag = f"heal-v{heal_version}"
-    existing = existing_release(mirror_tag)
+    mirror_tag = f"{HEAL_TAG_PREFIX}{heal_version}"
+    releases = fork_releases()
+    existing = existing_release(releases, mirror_tag)
     if existing:
         print(f"Heal mod {heal_version} is already released as {mirror_tag}.")
         set_output("skip", "true")
@@ -258,21 +402,18 @@ def main():
 
     upstream_release = release.get("html_url", "")
     upstream_releases = f"https://github.com/{UPSTREAM}/releases"
-    header = (
-        f"> [!IMPORTANT]\n"
-        f"> This is a fork release, not an official upstream release. It bundles upstream [`{tag}`]({upstream_release}) with heal mod {heal_version}.\n"
-        f"> Download `{zip_name}` and start `Play UEMM + Heal.cmd`.\n"
-        f"> Upstream release notes and downloads: [all releases]({upstream_releases})\n\n"
+    body = release_body(
+        heal_version,
+        mirror_tag,
+        tag,
+        version,
+        zip_name,
+        mirror_sha,
+        previous_heal_release(releases, mirror_tag),
+        head_ref(),
+        upstream_release,
+        upstream_releases,
     )
-    body = header + f"""## Heal mod
-
-{demote_headings(without_h1(heal_text))}
-
----
-
-Heal mod version: `{heal_version}`
-Fork asset SHA-256: `{mirror_sha}`
-"""
     body = body.replace("\r\n", "\n").replace("\r", "\n")
     body_path = DIST / "release-body.md"
     body_path.write_text(body, encoding="utf-8", newline="\n")

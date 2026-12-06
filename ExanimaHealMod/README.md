@@ -81,6 +81,8 @@ The default ratio is **0.2 red health per 1.0 Focus** (`0.05 / 0.25`). To make h
 - the release asset is `UEMM-<co-op version>-Heal-<version>.zip`;
 - the DLL logs `heal_spell <version> loaded` at startup, and `HEAL-MOD.txt` inside the zip states the version.
 
+Release notes are a changelog for the version being released: the commits since the previous `heal-v*` release, the bundled co-op mod version, and a link back to this file. Add a `## <version>` section to `ExanimaHealMod/CHANGELOG.md` to publish hand-written highlights above the commit list; the file is optional, and a missing section just means the notes list commits only.
+
 Bump the patch number for fixes, the minor number for features, and the major number when the baseline changes (a new game build, or re-verified offsets).
 
 ## Logs
