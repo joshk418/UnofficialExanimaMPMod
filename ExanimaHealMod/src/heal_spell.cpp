@@ -107,69 +107,41 @@ void cast_heal(uintptr_t base) {
     log_values("cast", new_red, new_blue, heal, cost);
 }
 
-void cast_light(uintptr_t base) {
-    const ULONGLONG now = GetTickCount64();
-    uintptr_t player = read_player(base);
-    if (!player || !heal::valid_player(GetCurrentProcess(), player, g_layout)) {
-        g_have_layout = false;
-        g_ovshared.lost();
-        g_log.write("light: player pointer became invalid; rescanning");
-        return;
-    }
-
-    float red = 0.0f, blue = 0.0f;
-    if (!heal::read_float(GetCurrentProcess(), player + g_layout.red, red) ||
-        !heal::read_float(GetCurrentProcess(), player + g_layout.blue, blue)) {
-        g_log.write("light: could not read health/focus");
-        return;
-    }
-
-    if (g_ovshared.light_active.load()) {
-        g_ovshared.light_active.store(false);
-        g_light_sticky = false;
-        g_ovshared.last_light_cast.store(now);
-        g_log.write("light: extinguished");
-        return;
-    }
-
-    if (red <= g_config.dead_threshold) {
-        g_log.write("light: refused: dead");
-        return;
-    }
-
-    float cost = g_config.light_focus_cost;
-    if (blue + 0.000001f < cost) {
-        if (!g_config.partial_cast || blue <= 0.000001f) {
-            g_log.write("light: refused: focus");
-            return;
-        }
-        cost = blue;
-    }
-
-    if (g_config.probe_only) {
-        char line[192]{};
-        std::snprintf(line, sizeof(line), "light: probe mode=screen cost=%.5f blue=%.5f", cost, blue);
-        g_log.write(line);
-        return;
-    }
-
-    const float new_blue = std::max(0.0f, blue - cost);
-    if (!heal::write_float(GetCurrentProcess(), player + g_layout.blue, new_blue)) {
-        g_log.write("light: failed to write focus");
-        return;
-    }
-
-    g_ovshared.last_light_cast.store(now);
-    g_ovshared.light_active.store(true);
-    g_light_sticky = true;
-    char line[192]{};
-    std::snprintf(line, sizeof(line), "light: cast mode=screen cost=%.5f blue=%.5f", cost, new_blue);
-    g_log.write(line);
+std::filesystem::path light_state_path() {
+    return heal::appdata_dir() / L"light_state.txt";
 }
 
-void light_action(uintptr_t base) {
+bool load_light_state() {
+    std::ifstream in(light_state_path());
+    std::string line;
+    if (!in || !std::getline(in, line)) return false;
+    return heal::trim(line) == "on";
+}
+
+void save_light_state(bool on) {
+    std::ofstream out(light_state_path(), std::ios::trunc);
+    if (!out) {
+        g_log.write("light: could not save the on/off state");
+        return;
+    }
+    out << (on ? "on" : "off") << "\n";
+}
+
+void set_light(bool on) {
+    g_ovshared.light_active.store(on);
+    g_ovshared.last_light_cast.store(GetTickCount64());
+    g_light_sticky = on;
+    save_light_state(on);
+    g_log.write(on ? "light: on" : "light: off");
+}
+
+void toggle_light() {
+    set_light(!g_ovshared.light_active.load());
+}
+
+void light_action() {
     if (!g_have_layout) return;
-    if (g_light_mode == heal::light::Mode::Screen) cast_light(base);
+    if (g_light_mode == heal::light::Mode::Screen) toggle_light();
 }
 
 DWORD WINAPI probe_thread(LPVOID param) {
@@ -200,18 +172,19 @@ DWORD WINAPI worker_thread(LPVOID) {
     g_light_mode = heal::light::mode_from_string(g_config.light_mode);
     g_light_hotkey = heal::vk_from_name(g_config.light_hotkey, VK_F9);
     g_probe_hotkey = heal::vk_from_name(g_config.light_probe_hotkey, VK_F10);
+    g_light_sticky = load_light_state();
     g_ovshared.light_mode.store(static_cast<int>(g_light_mode));
     if (g_light_mode == heal::light::Mode::Screen && !g_config.overlay) {
         g_log.write("light: screen mode needs overlay enabled");
     }
     {
         char line[256]{};
-        std::snprintf(line, sizeof(line), "config hotkey=%s heal=%.4f focus=%.4f cooldown=%d probe=%d overlay=%d partial=%d light=%s light_hotkey=%s light_focus=%.4f light_glow=%.2f light_auto=%d light_probe_hotkey=%s",
+        std::snprintf(line, sizeof(line), "config hotkey=%s heal=%.4f focus=%.4f cooldown=%d probe=%d overlay=%d partial=%d light=%s light_hotkey=%s light_glow=%.2f light_auto=%d light_probe_hotkey=%s light_saved=%s",
                       g_config.hotkey.c_str(), g_config.heal_amount, g_config.focus_cost,
                       g_config.cooldown_ms, g_config.probe_only ? 1 : 0, g_config.overlay ? 1 : 0,
                       g_config.partial_cast ? 1 : 0, g_config.light_mode.c_str(), g_config.light_hotkey.c_str(),
-                      g_config.light_focus_cost, g_config.light_glow, g_config.light_auto ? 1 : 0,
-                      g_config.light_probe_hotkey.c_str());
+                      g_config.light_glow, g_config.light_auto ? 1 : 0,
+                      g_config.light_probe_hotkey.c_str(), g_light_sticky ? "on" : "off");
         g_log.write(line);
     }
 
@@ -231,7 +204,7 @@ DWORD WINAPI worker_thread(LPVOID) {
         const ULONGLONG now = GetTickCount64();
         heal::overlay::poll_install();
         if (g_ovshared.pending_click.exchange(false)) cast_heal(base);
-        if (g_ovshared.light_pending.exchange(false)) light_action(base);
+        if (g_ovshared.light_pending.exchange(false)) light_action();
         if (game_is_foreground()) {
             const bool probe_down = (GetAsyncKeyState(g_probe_hotkey) & 0x8000) != 0;
             if (probe_down && !g_probe_key_down && g_have_layout) trigger_probe(base);
@@ -274,7 +247,7 @@ DWORD WINAPI worker_thread(LPVOID) {
 
             bool light_down = (GetAsyncKeyState(g_light_hotkey) & 0x8000) != 0;
             if (light_down && !g_light_key_down) {
-                light_action(base);
+                light_action();
             }
             g_light_key_down = light_down;
         } else {
@@ -307,8 +280,7 @@ extern "C" __declspec(dllexport) void heal_now() {
 }
 
 extern "C" __declspec(dllexport) void light_now() {
-    const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
-    if (g_have_layout) light_action(base);
+    light_action();
 }
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {

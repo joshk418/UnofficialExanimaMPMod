@@ -99,7 +99,6 @@ struct Config {
     std::string light_mode = "off";
     std::string light_hotkey = "F9";
     std::string light_probe_hotkey = "F10";
-    float light_focus_cost = 0.10f;
     float light_glow = 0.50f;
     bool light_auto = true;
 };
@@ -202,7 +201,6 @@ inline Config load_config(const std::filesystem::path& path, Log& log) {
     if (cfg.light_hotkey.empty()) cfg.light_hotkey = "F9";
     cfg.light_probe_hotkey = json_value(text, "light_probe_hotkey");
     if (cfg.light_probe_hotkey.empty()) cfg.light_probe_hotkey = "F10";
-    cfg.light_focus_cost = json_float(text, "light_focus_cost", cfg.light_focus_cost);
     cfg.light_glow = json_float(text, "light_glow", cfg.light_glow);
     cfg.light_auto = json_bool(text, "light_auto", cfg.light_auto);
 
@@ -215,7 +213,6 @@ inline Config load_config(const std::filesystem::path& path, Log& log) {
     cfg.overlay_size = std::clamp(cfg.overlay_size, 24, 192);
     cfg.overlay_margin_x = std::clamp(cfg.overlay_margin_x, 0, 1024);
     cfg.overlay_margin_y = std::clamp(cfg.overlay_margin_y, 0, 1024);
-    cfg.light_focus_cost = std::clamp(cfg.light_focus_cost, 0.0f, 1.0f);
     cfg.light_glow = std::clamp(cfg.light_glow, 0.05f, 1.0f);
     return cfg;
 }

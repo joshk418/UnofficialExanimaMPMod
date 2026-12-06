@@ -647,11 +647,7 @@ inline int compose_button(Quad* quads, int x, int y, int size, float red, float 
     return n;
 }
 
-inline int compose_light_button(Quad* quads, int x, int y, int size, float red, float blue, bool active, ULONGLONG now) {
-    const Config& cfg = *g_cfg;
-    const bool dead = red <= cfg.dead_threshold;
-    const bool low_focus = blue + 0.000001f < cfg.light_focus_cost;
-    const bool focus_blocked = cfg.partial_cast ? blue <= 0.000001f : low_focus;
+inline int compose_light_button(Quad* quads, int x, int y, int size, bool active, ULONGLONG now) {
     const ULONGLONG last = g_shared->last_light_cast.load(std::memory_order_relaxed);
     const bool flash = last != 0 && now - last < 200;
 
@@ -667,19 +663,10 @@ inline int compose_light_button(Quad* quads, int x, int y, int size, float red, 
 
     push(fx, fy, fs, fs, 0.06f, 0.07f, 0.09f, 0.85f);
 
-    const float p = std::max(3.0f, fs * 0.12f);
-    const float fh = std::max(3.0f, fs * 0.09f);
-    const float fw = fs - 2.0f * p;
-    const float fyc = fy + fs - p - fh;
-    push(fx + p, fyc, fw, fh, 0.10f, 0.14f, 0.22f, 0.85f);
-    const float frac = std::clamp(blue, 0.0f, 1.0f);
-    if (frac > 0.0f) push(fx + p, fyc, fw * frac, fh, 0.25f, 0.55f, 0.95f, 0.95f);
-
     const float inset = fs * 0.28f;
     const float lw = std::max(2.0f, fs * 0.07f);
     float lr, lg, lb;
-    if (dead) { lr = 0.45f; lg = 0.45f; lb = 0.45f; }
-    else if (active) { lr = 0.95f; lg = 0.75f; lb = 0.35f; }
+    if (active) { lr = 0.95f; lg = 0.75f; lb = 0.35f; }
     else { lr = 0.55f; lg = 0.50f; lb = 0.42f; }
     push(fx + inset, fy + inset, fs - 2.0f * inset, lw, lr, lg, lb, 0.95f);
     push(fx + inset, fy + fs - inset - lw, fs - 2.0f * inset, lw, lr, lg, lb, 0.95f);
@@ -688,15 +675,11 @@ inline int compose_light_button(Quad* quads, int x, int y, int size, float red, 
     const float dot = fs * 0.14f;
     push(fx + fs * 0.5f - dot * 0.5f, fy + fs * 0.5f - dot * 0.5f, dot, dot, lr, lg, lb * 0.6f, 0.95f);
 
-    if (dead) push(fx, fy, fs, fs, 0.40f, 0.05f, 0.05f, 0.30f);
-    else if (active) push(fx, fy, fs, fs, 0.85f, 0.60f, 0.20f, 0.16f);
-    else if (focus_blocked) push(fx, fy, fs, fs, 0.30f, 0.30f, 0.30f, 0.15f);
+    if (active) push(fx, fy, fs, fs, 0.85f, 0.60f, 0.20f, 0.16f);
     if (flash) push(fx, fy, fs, fs, 0.95f, 0.80f, 0.35f, 0.25f);
 
     float br, bgn, bbl, ba;
-    if (dead) { br = 0.55f; bgn = 0.10f; bbl = 0.10f; ba = 0.95f; }
-    else if (active) { br = 0.90f; bgn = 0.62f; bbl = 0.22f; ba = 0.95f; }
-    else if (low_focus) { br = 0.75f; bgn = 0.45f; bbl = 0.15f; ba = 0.90f; }
+    if (active) { br = 0.90f; bgn = 0.62f; bbl = 0.22f; ba = 0.95f; }
     else { br = 0.55f; bgn = 0.47f; bbl = 0.38f; ba = 0.95f; }
     push(fx, fy, fs, bw, br, bgn, bbl, ba);
     push(fx, fy + fs - bw, fs, bw, br, bgn, bbl, ba);
@@ -810,7 +793,7 @@ inline void draw_frame(HDC hdc) {
     gl::Quad quads[20];
     if (show_light) {
         const bool lit = shared->light_active.load(std::memory_order_relaxed);
-        const int lcount = gl::compose_light_button(quads, light_x, y, size, red, blue, lit, now);
+        const int lcount = gl::compose_light_button(quads, light_x, y, size, lit, now);
         gl::draw_quads(st, quads, lcount, rc.right, rc.bottom);
     }
     const int count = gl::compose_button(quads, x, y, size, red, blue, now);
