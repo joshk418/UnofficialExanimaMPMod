@@ -122,12 +122,16 @@ void cast_light(uintptr_t base) {
         return;
     }
 
-    if (red <= g_config.dead_threshold) {
-        g_log.write("light: refused: dead");
+    if (g_ovshared.light_active.load()) {
+        g_ovshared.light_active.store(false);
+        g_light_sticky = false;
+        g_ovshared.last_light_cast.store(now);
+        g_log.write("light: extinguished");
         return;
     }
-    if (g_ovshared.light_active.load()) {
-        g_log.write("light: refused: already lit");
+
+    if (red <= g_config.dead_threshold) {
+        g_log.write("light: refused: dead");
         return;
     }
 

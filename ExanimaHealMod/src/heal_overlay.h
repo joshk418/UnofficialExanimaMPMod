@@ -55,6 +55,21 @@ constexpr unsigned cull_face = 0x0B44;
 constexpr unsigned src_alpha = 0x0302;
 constexpr unsigned one_minus_src_alpha = 0x0303;
 constexpr unsigned one = 0x0001;
+constexpr unsigned texture_2d = 0x0DE1;
+constexpr unsigned rgba = 0x1908;
+constexpr unsigned texture0 = 0x84C0;
+constexpr unsigned texture_binding_2d = 0x8069;
+constexpr unsigned nearest = 0x2600;
+constexpr unsigned clamp_to_edge = 0x812F;
+constexpr unsigned min_filter = 0x2801;
+constexpr unsigned mag_filter = 0x2800;
+constexpr unsigned wrap_s = 0x2802;
+constexpr unsigned wrap_t = 0x2803;
+constexpr unsigned framebuffer = 0x8D40;
+constexpr unsigned read_framebuffer = 0x8CA8;
+constexpr unsigned draw_framebuffer = 0x8CA9;
+constexpr unsigned read_framebuffer_binding = 0x8CAA;
+constexpr unsigned draw_framebuffer_binding = 0x8CA6;
 constexpr unsigned blend_src_rgb = 0x80C8;
 constexpr unsigned blend_dst_rgb = 0x80C9;
 constexpr unsigned blend_src_alpha = 0x80CB;
@@ -102,6 +117,16 @@ struct Api {
     void (WINAPI* disable)(unsigned) = nullptr;
     void (WINAPI* viewport)(int, int, int, int) = nullptr;
     void (WINAPI* blend_func)(unsigned, unsigned) = nullptr;
+    void (WINAPI* uniform1i)(int, int) = nullptr;
+    void (WINAPI* uniform1f)(int, float) = nullptr;
+    void (WINAPI* bind_framebuffer)(unsigned, unsigned) = nullptr;
+    void (WINAPI* gen_textures)(int, unsigned*) = nullptr;
+    void (WINAPI* active_texture)(unsigned) = nullptr;
+    void (WINAPI* bind_texture)(unsigned, unsigned) = nullptr;
+    void (WINAPI* tex_parameteri)(unsigned, unsigned, int) = nullptr;
+    void (WINAPI* copy_tex_image_2d)(unsigned, int, unsigned, int, int, int, int, int) = nullptr;
+    void (WINAPI* copy_tex_sub_image_2d)(unsigned, int, int, int, int, int, int, int) = nullptr;
+    unsigned (WINAPI* get_error)() = nullptr;
 };
 
 inline Api g_base;
@@ -123,6 +148,12 @@ struct GlState {
     int u_glow_center = -1;
     int u_glow_size = -1;
     int u_glow_color = -1;
+    int u_glow_scene = -1;
+    int u_glow_gain = -1;
+    unsigned glow_tex = 0;
+    int glow_tex_w = 0;
+    int glow_tex_h = 0;
+    bool glow_copy_failed = false;
 };
 
 inline std::unordered_map<HGLRC, GlState> g_states;
@@ -142,8 +173,10 @@ constexpr const char* fs_src =
 
 constexpr const char* glow_fs_src =
     "#version 330 core\n"
+    "uniform sampler2D u_scene;\n"
     "uniform vec2 u_center;\n"
     "uniform vec2 u_size;\n"
+    "uniform float u_gain;\n"
     "uniform vec4 u_color;\n"
     "out vec4 frag_color;\n"
     "void main() {\n"
@@ -152,7 +185,13 @@ constexpr const char* glow_fs_src =
     "    float r = length(d) / (0.85 * max(u_size.x, u_size.y));\n"
     "    float a = clamp(1.0 - r, 0.0, 1.0);\n"
     "    a *= a;\n"
-    "    frag_color = vec4(u_color.rgb, u_color.a * a);\n"
+    "    float tint = u_color.a * a;\n"
+    "    if (u_gain > 0.0) {\n"
+    "        vec3 scene = texture(u_scene, gl_FragCoord.xy / u_size).rgb;\n"
+    "        frag_color = vec4(scene * (1.0 + u_gain * a) + u_color.rgb * tint, 1.0);\n"
+    "    } else {\n"
+    "        frag_color = vec4(u_color.rgb, tint);\n"
+    "    }\n"
     "}\n";
 
 inline bool resolve_base() {
@@ -210,6 +249,16 @@ inline void init_state(HGLRC, GlState& st) {
     st.api.gen_vertex_arrays = reinterpret_cast<void (WINAPI*)(int, unsigned*)>(wgl_get_proc("glGenVertexArrays"));
     st.api.bind_vertex_array = reinterpret_cast<void (WINAPI*)(unsigned)>(wgl_get_proc("glBindVertexArray"));
     st.api.blend_func_separate = reinterpret_cast<void (WINAPI*)(unsigned, unsigned, unsigned, unsigned)>(wgl_get_proc("glBlendFuncSeparate"));
+    st.api.uniform1i = reinterpret_cast<void (WINAPI*)(int, int)>(wgl_get_proc("glUniform1i"));
+    st.api.uniform1f = reinterpret_cast<void (WINAPI*)(int, float)>(wgl_get_proc("glUniform1f"));
+    st.api.bind_framebuffer = reinterpret_cast<void (WINAPI*)(unsigned, unsigned)>(wgl_get_proc("glBindFramebuffer"));
+    st.api.gen_textures = reinterpret_cast<void (WINAPI*)(int, unsigned*)>(wgl_get_proc("glGenTextures"));
+    st.api.active_texture = reinterpret_cast<void (WINAPI*)(unsigned)>(wgl_get_proc("glActiveTexture"));
+    st.api.bind_texture = reinterpret_cast<void (WINAPI*)(unsigned, unsigned)>(wgl_get_proc("glBindTexture"));
+    st.api.tex_parameteri = reinterpret_cast<void (WINAPI*)(unsigned, unsigned, int)>(wgl_get_proc("glTexParameteri"));
+    st.api.copy_tex_image_2d = reinterpret_cast<void (WINAPI*)(unsigned, int, unsigned, int, int, int, int, int)>(wgl_get_proc("glCopyTexImage2D"));
+    st.api.copy_tex_sub_image_2d = reinterpret_cast<void (WINAPI*)(unsigned, int, int, int, int, int, int, int)>(wgl_get_proc("glCopyTexSubImage2D"));
+    st.api.get_error = reinterpret_cast<unsigned (WINAPI*)()>(wgl_get_proc("glGetError"));
     if (!st.api.gen_vertex_arrays || !st.api.bind_vertex_array) {
         st.api.gen_vertex_arrays = reinterpret_cast<void (WINAPI*)(int, unsigned*)>(wgl_get_proc("glGenVertexArraysARB"));
         st.api.bind_vertex_array = reinterpret_cast<void (WINAPI*)(unsigned)>(wgl_get_proc("glBindVertexArrayARB"));
@@ -280,9 +329,25 @@ inline void init_state(HGLRC, GlState& st) {
                 st.u_glow_center = st.api.uniform_location(glow, "u_center");
                 st.u_glow_size = st.api.uniform_location(glow, "u_size");
                 st.u_glow_color = st.api.uniform_location(glow, "u_color");
+                st.u_glow_scene = st.api.uniform_location(glow, "u_scene");
+                st.u_glow_gain = st.api.uniform_location(glow, "u_gain");
                 if (st.u_glow_scale < 0 || st.u_glow_offset < 0 || st.u_glow_center < 0 ||
-                    st.u_glow_size < 0 || st.u_glow_color < 0) {
+                    st.u_glow_size < 0 || st.u_glow_color < 0 || st.u_glow_scene < 0 || st.u_glow_gain < 0) {
                     st.glow_program = 0;
+                }
+            }
+            if (st.glow_program && st.api.uniform1i && st.api.uniform1f && st.api.gen_textures && st.api.active_texture &&
+                st.api.bind_texture && st.api.tex_parameteri && st.api.copy_tex_image_2d &&
+                st.api.copy_tex_sub_image_2d && st.api.get_error) {
+                st.api.gen_textures(1, &st.glow_tex);
+                if (st.glow_tex) {
+                    st.api.active_texture(texture0);
+                    st.api.bind_texture(texture_2d, st.glow_tex);
+                    st.api.tex_parameteri(texture_2d, min_filter, static_cast<int>(nearest));
+                    st.api.tex_parameteri(texture_2d, mag_filter, static_cast<int>(nearest));
+                    st.api.tex_parameteri(texture_2d, wrap_s, static_cast<int>(clamp_to_edge));
+                    st.api.tex_parameteri(texture_2d, wrap_t, static_cast<int>(clamp_to_edge));
+                    st.api.bind_texture(texture_2d, 0);
                 }
             }
         }
@@ -375,14 +440,34 @@ inline void draw_quads(GlState& st, const Quad* quads, int count, int view_w, in
     if (prev_cull_on) api.enable(cull_face); else api.disable(cull_face);
 }
 
-// Additive warm radial falloff around the screen centre: the screen-mode
-// "light" drawn over the finished frame.
+// Copies the finished frame to a texture and redraws it brightened near the
+// screen centre, so dark detail becomes visible instead of being tinted.
+// Falls back to a plain additive glow if the copy is not possible.
+inline bool refresh_scene(GlState& st, int view_w, int view_h) {
+    const Api& api = st.api;
+    api.get_error();
+    api.active_texture(texture0);
+    api.bind_texture(texture_2d, st.glow_tex);
+    if (st.glow_tex_w != view_w || st.glow_tex_h != view_h) {
+        api.copy_tex_image_2d(texture_2d, 0, rgba, 0, 0, view_w, view_h, 0);
+    } else {
+        api.copy_tex_sub_image_2d(texture_2d, 0, 0, 0, 0, 0, view_w, view_h);
+    }
+    api.bind_texture(texture_2d, 0);
+    if (api.get_error() != 0) return false;
+    st.glow_tex_w = view_w;
+    st.glow_tex_h = view_h;
+    return true;
+}
+
 inline void draw_glow(GlState& st, int view_w, int view_h, float strength, ULONGLONG now) {
-    if (!st.glow_program) return;
+    if (!st.glow_program || !st.glow_tex) return;
     const Api& api = st.api;
     int prev_prog = 0;
     int prev_array = 0;
     int prev_vao = 0;
+    int prev_draw_fb = 0;
+    int prev_read_fb = 0;
     int prev_view[4] = {};
     int prev_src_rgb = 0;
     int prev_dst_rgb = 0;
@@ -395,28 +480,57 @@ inline void draw_glow(GlState& st, int view_w, int view_h, float strength, ULONG
     api.get_integerv(current_program, &prev_prog);
     api.get_integerv(array_buffer_binding, &prev_array);
     if (api.bind_vertex_array) api.get_integerv(vertex_array_binding, &prev_vao);
+    if (api.bind_framebuffer) {
+        api.get_integerv(draw_framebuffer_binding, &prev_draw_fb);
+        api.get_integerv(read_framebuffer_binding, &prev_read_fb);
+    }
     api.get_integerv(viewport_enum, prev_view);
     api.get_integerv(blend_src_rgb, &prev_src_rgb);
     api.get_integerv(blend_dst_rgb, &prev_dst_rgb);
     api.get_integerv(blend_src_alpha, &prev_src_alpha);
     api.get_integerv(blend_dst_alpha, &prev_dst_alpha);
 
+    bool scene = false;
+    if (!st.glow_copy_failed) {
+        if (api.bind_framebuffer) api.bind_framebuffer(framebuffer, 0);
+        scene = refresh_scene(st, view_w, view_h);
+        if (api.bind_framebuffer) {
+            api.bind_framebuffer(read_framebuffer, static_cast<unsigned>(prev_read_fb));
+            api.bind_framebuffer(draw_framebuffer, static_cast<unsigned>(prev_draw_fb));
+        }
+        if (!scene) {
+            st.glow_copy_failed = true;
+            if (g_log) g_log->write("overlay: scene copy unavailable; light falls back to additive glow");
+        }
+    }
+
     api.disable(depth_test);
     api.disable(scissor_test);
     api.disable(cull_face);
-    api.enable(blend);
-    api.blend_func(src_alpha, one);
+    if (scene) {
+        api.disable(blend);
+    } else {
+        api.enable(blend);
+        api.blend_func(src_alpha, one);
+    }
     api.viewport(0, 0, view_w, view_h);
     api.use_program(st.glow_program);
 
     const float t = static_cast<float>(now % 1000000) * 0.001f;
     const float wobble = std::clamp(0.94f + 0.05f * std::sin(t * 4.7f) + 0.03f * std::sin(t * 11.3f), 0.80f, 1.0f);
-    const float alpha = std::clamp(strength, 0.0f, 1.0f) * 0.45f * wobble;
+    const float amount = std::clamp(strength, 0.0f, 1.0f) * wobble;
+    api.uniform1i(st.u_glow_scene, 0);
     api.uniform2f(st.u_glow_scale, 1.0f, 1.0f);
     api.uniform2f(st.u_glow_offset, 0.0f, 0.0f);
     api.uniform2f(st.u_glow_center, static_cast<float>(view_w) * 0.5f, static_cast<float>(view_h) * 0.5f);
     api.uniform2f(st.u_glow_size, static_cast<float>(view_w), static_cast<float>(view_h));
-    api.uniform4f(st.u_glow_color, 1.0f, 0.78f, 0.45f, alpha);
+    if (scene) {
+        api.uniform1f(st.u_glow_gain, 3.0f * amount);
+        api.uniform4f(st.u_glow_color, 1.0f, 0.80f, 0.50f, 0.10f * amount);
+    } else {
+        api.uniform1f(st.u_glow_gain, 0.0f);
+        api.uniform4f(st.u_glow_color, 1.0f, 0.80f, 0.50f, 0.45f * amount);
+    }
 
     if (st.vao) api.bind_vertex_array(st.vao);
     api.bind_buffer(array_buffer, st.vbo);
