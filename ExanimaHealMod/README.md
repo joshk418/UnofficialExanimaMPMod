@@ -34,6 +34,28 @@ The mod draws a spell button inside the game window, next to the bottom-right co
 
 The button is drawn by hooking the game's OpenGL `wglSwapBuffers` call (via MinHook) and rendering a small overlay each frame; it never touches the game's own spell or UI data. UEMM's chat uses the same render path, and the two hooks coexist. The `hotkey` remains available as a backup trigger.
 
+## Light
+
+Off by default. Set `"light_mode": "screen"` in `bin/config.json` to turn the same button row into a two-button bar: the cross still heals with `F8`, and a lantern button to its left switches the **light** on and off with `F9` (or by clicking it).
+
+The light costs nothing, never refuses, and works while dead. It brightens your view for the whole session: the area around your character is lifted in brightness, up to 2.5 times at the default `light_glow`, with a slight warm tint and a gentle flicker. It is meant for co-op groups who are tired of one player holding a torch: each player switches it on on their own PC, so everyone sees and nobody gives up a hand.
+
+The on/off state is remembered in `%APPDATA%\ExanimaHealMod\light_state.txt`, so it is still set the next time the game starts. With `light_auto` on (the default) it comes back by itself after a level change.
+
+What it is not: this is a screen effect, not one of the game's own lights. It makes dark detail visible but does not cast shadows or light the scene through the game's renderer, and the player is assumed to be near the centre of the view. The plan for a true torch-like light (borrowing one of the level's actual lights and moving it with you) is researched in `docs/light-spell-viability.md`.
+
+The lantern button shows an amber frame while the light is on and a grey one while it is off. Like the heal button, it only appears once a player character is located, so menus stay clean.
+
+## Light probe
+
+`F10` runs a research probe any time a character is in play; it works in every `light_mode`. Each press writes a snapshot to `%APPDATA%\ExanimaHealMod\light_probe.txt` and takes a few seconds:
+
+- a movement diff of the player struct (walk around for the 1.5 seconds after the press; floats that moved are the position candidates the future in-game light needs);
+- every `TLightSource`-class object the engine has alive (Delphi class metadata is located, candidate vtables counted, the first instances dumped);
+- the code sites that manage the game's object light list.
+
+Run it once standing still, once while walking, once with a torch equipped and once without; the diffs map out what a real light looks like in memory. The probe never writes game memory.
+
 ## Configuration
 
 Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`; the DLL reads it once when it loads. Restart the game after changing it.
@@ -54,6 +76,11 @@ Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`;
 | `overlay_margin_y` | `24` | Vertical distance from the game window's bottom edge. Clamped to `0`-`1024`. |
 | `focus_cap` | `1.0` | Loaded but not used by the current build. |
 | `allow_knocked_out` | `true` | Loaded but not used by the current build. |
+| `light_mode` | `"off"` | Light: `off` or `screen` (the brightening toggle on `light_hotkey`). |
+| `light_hotkey` | `"F9"` | Switch the light on or off. Same key names as `hotkey`. |
+| `light_probe_hotkey` | `"F10"` | Run the light research probe. |
+| `light_glow` | `0.5` | Strength of the light: how much the view is brightened (up to 5 times this value at the centre) and tinted. Clamped to `0.05`-`1.0`. |
+| `light_auto` | `true` | Bring the light back automatically after a level change. |
 
 The default ratio is **0.2 red health per 1.0 Focus** (`0.05 / 0.25`). To make healing cheaper or stronger, change `heal_amount` and `focus_cost`; the DLL applies the clamps above.
 
@@ -61,6 +88,7 @@ The default ratio is **0.2 red health per 1.0 Focus** (`0.05 / 0.25`). To make h
 
 - `%APPDATA%\ExanimaHealMod\watcher.log`
 - `%APPDATA%\ExanimaHealMod\heal_spell.log`
+- `%APPDATA%\ExanimaHealMod\light_probe.txt` (written by the light probe)
 
 ## Build
 

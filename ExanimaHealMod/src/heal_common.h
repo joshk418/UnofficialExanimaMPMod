@@ -96,6 +96,11 @@ struct Config {
     int overlay_size = 64;
     int overlay_margin_x = 24;
     int overlay_margin_y = 24;
+    std::string light_mode = "off";
+    std::string light_hotkey = "F9";
+    std::string light_probe_hotkey = "F10";
+    float light_glow = 0.50f;
+    bool light_auto = true;
 };
 
 inline std::string trim(std::string s) {
@@ -147,7 +152,7 @@ inline int json_int(const std::string& text, const std::string& key, int fallbac
     return (end && end != v.c_str()) ? static_cast<int>(i) : fallback;
 }
 
-inline int vk_from_name(std::string name) {
+inline int vk_from_name(std::string name, int fallback) {
     for (char& c : name) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     if (name.size() >= 2 && name[0] == 'F') {
         char* end = nullptr;
@@ -164,7 +169,7 @@ inline int vk_from_name(std::string name) {
         SHORT v = VkKeyScanA(name[0]);
         if (v != -1) return v & 0xFF;
     }
-    return VK_F8;
+    return fallback;
 }
 
 inline Config load_config(const std::filesystem::path& path, Log& log) {
@@ -190,6 +195,14 @@ inline Config load_config(const std::filesystem::path& path, Log& log) {
     cfg.overlay_size = json_int(text, "overlay_size", cfg.overlay_size);
     cfg.overlay_margin_x = json_int(text, "overlay_margin_x", cfg.overlay_margin_x);
     cfg.overlay_margin_y = json_int(text, "overlay_margin_y", cfg.overlay_margin_y);
+    cfg.light_mode = json_value(text, "light_mode");
+    if (cfg.light_mode.empty()) cfg.light_mode = "off";
+    cfg.light_hotkey = json_value(text, "light_hotkey");
+    if (cfg.light_hotkey.empty()) cfg.light_hotkey = "F9";
+    cfg.light_probe_hotkey = json_value(text, "light_probe_hotkey");
+    if (cfg.light_probe_hotkey.empty()) cfg.light_probe_hotkey = "F10";
+    cfg.light_glow = json_float(text, "light_glow", cfg.light_glow);
+    cfg.light_auto = json_bool(text, "light_auto", cfg.light_auto);
 
     cfg.heal_amount = std::clamp(cfg.heal_amount, 0.001f, 0.25f);
     cfg.focus_cost = std::clamp(cfg.focus_cost, 0.0f, 1.0f);
@@ -200,6 +213,7 @@ inline Config load_config(const std::filesystem::path& path, Log& log) {
     cfg.overlay_size = std::clamp(cfg.overlay_size, 24, 192);
     cfg.overlay_margin_x = std::clamp(cfg.overlay_margin_x, 0, 1024);
     cfg.overlay_margin_y = std::clamp(cfg.overlay_margin_y, 0, 1024);
+    cfg.light_glow = std::clamp(cfg.light_glow, 0.05f, 1.0f);
     return cfg;
 }
 

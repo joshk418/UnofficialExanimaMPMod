@@ -12,5 +12,10 @@
   "partial_cast": true,
   "overlay_size": 64,
   "overlay_margin_x": 24,
-  "overlay_margin_y": 24
+  "overlay_margin_y": 24,
+  "light_mode": "off",
+  "light_hotkey": "F9",
+  "light_probe_hotkey": "F10",
+  "light_glow": 0.5,
+  "light_auto": true
 }
