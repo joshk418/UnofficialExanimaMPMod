@@ -70,6 +70,9 @@ constexpr unsigned read_framebuffer = 0x8CA8;
 constexpr unsigned draw_framebuffer = 0x8CA9;
 constexpr unsigned read_framebuffer_binding = 0x8CAA;
 constexpr unsigned draw_framebuffer_binding = 0x8CA6;
+constexpr unsigned back = 0x0405;
+constexpr unsigned read_buffer_enum = 0x0C02;
+constexpr unsigned active_texture_enum = 0x84E0;
 constexpr unsigned blend_src_rgb = 0x80C8;
 constexpr unsigned blend_dst_rgb = 0x80C9;
 constexpr unsigned blend_src_alpha = 0x80CB;
@@ -120,6 +123,7 @@ struct Api {
     void (WINAPI* uniform1i)(int, int) = nullptr;
     void (WINAPI* uniform1f)(int, float) = nullptr;
     void (WINAPI* bind_framebuffer)(unsigned, unsigned) = nullptr;
+    void (WINAPI* read_buffer)(unsigned) = nullptr;
     void (WINAPI* gen_textures)(int, unsigned*) = nullptr;
     void (WINAPI* active_texture)(unsigned) = nullptr;
     void (WINAPI* bind_texture)(unsigned, unsigned) = nullptr;
@@ -154,6 +158,7 @@ struct GlState {
     int glow_tex_w = 0;
     int glow_tex_h = 0;
     bool glow_copy_failed = false;
+    bool glow_logged = false;
 };
 
 inline std::unordered_map<HGLRC, GlState> g_states;
@@ -252,6 +257,7 @@ inline void init_state(HGLRC, GlState& st) {
     st.api.uniform1i = reinterpret_cast<void (WINAPI*)(int, int)>(wgl_get_proc("glUniform1i"));
     st.api.uniform1f = reinterpret_cast<void (WINAPI*)(int, float)>(wgl_get_proc("glUniform1f"));
     st.api.bind_framebuffer = reinterpret_cast<void (WINAPI*)(unsigned, unsigned)>(wgl_get_proc("glBindFramebuffer"));
+    st.api.read_buffer = reinterpret_cast<void (WINAPI*)(unsigned)>(wgl_get_proc("glReadBuffer"));
     st.api.gen_textures = reinterpret_cast<void (WINAPI*)(int, unsigned*)>(wgl_get_proc("glGenTextures"));
     st.api.active_texture = reinterpret_cast<void (WINAPI*)(unsigned)>(wgl_get_proc("glActiveTexture"));
     st.api.bind_texture = reinterpret_cast<void (WINAPI*)(unsigned, unsigned)>(wgl_get_proc("glBindTexture"));
@@ -336,7 +342,7 @@ inline void init_state(HGLRC, GlState& st) {
                     st.glow_program = 0;
                 }
             }
-            if (st.glow_program && st.api.uniform1i && st.api.uniform1f && st.api.gen_textures && st.api.active_texture &&
+            if (st.glow_program && st.api.uniform1i && st.api.uniform1f && st.api.read_buffer && st.api.gen_textures && st.api.active_texture &&
                 st.api.bind_texture && st.api.tex_parameteri && st.api.copy_tex_image_2d &&
                 st.api.copy_tex_sub_image_2d && st.api.get_error) {
                 st.api.gen_textures(1, &st.glow_tex);
@@ -443,9 +449,11 @@ inline void draw_quads(GlState& st, const Quad* quads, int count, int view_w, in
 // Copies the finished frame to a texture and redraws it brightened near the
 // screen centre, so dark detail becomes visible instead of being tinted.
 // Falls back to a plain additive glow if the copy is not possible.
+// Leaves the scene texture bound on unit 0 for the draw that follows.
 inline bool refresh_scene(GlState& st, int view_w, int view_h) {
     const Api& api = st.api;
     api.get_error();
+    api.read_buffer(back);
     api.active_texture(texture0);
     api.bind_texture(texture_2d, st.glow_tex);
     if (st.glow_tex_w != view_w || st.glow_tex_h != view_h) {
@@ -453,8 +461,10 @@ inline bool refresh_scene(GlState& st, int view_w, int view_h) {
     } else {
         api.copy_tex_sub_image_2d(texture_2d, 0, 0, 0, 0, 0, view_w, view_h);
     }
-    api.bind_texture(texture_2d, 0);
-    if (api.get_error() != 0) return false;
+    if (api.get_error() != 0) {
+        api.bind_texture(texture_2d, 0);
+        return false;
+    }
     st.glow_tex_w = view_w;
     st.glow_tex_h = view_h;
     return true;
@@ -468,6 +478,9 @@ inline void draw_glow(GlState& st, int view_w, int view_h, float strength, ULONG
     int prev_vao = 0;
     int prev_draw_fb = 0;
     int prev_read_fb = 0;
+    int prev_read_buffer = 0;
+    int prev_active_tex = 0;
+    int prev_tex = 0;
     int prev_view[4] = {};
     int prev_src_rgb = 0;
     int prev_dst_rgb = 0;
@@ -484,6 +497,10 @@ inline void draw_glow(GlState& st, int view_w, int view_h, float strength, ULONG
         api.get_integerv(draw_framebuffer_binding, &prev_draw_fb);
         api.get_integerv(read_framebuffer_binding, &prev_read_fb);
     }
+    api.get_integerv(active_texture_enum, &prev_active_tex);
+    api.active_texture(texture0);
+    api.get_integerv(texture_binding_2d, &prev_tex);
+    api.active_texture(static_cast<unsigned>(prev_active_tex));
     api.get_integerv(viewport_enum, prev_view);
     api.get_integerv(blend_src_rgb, &prev_src_rgb);
     api.get_integerv(blend_dst_rgb, &prev_dst_rgb);
@@ -492,15 +509,22 @@ inline void draw_glow(GlState& st, int view_w, int view_h, float strength, ULONG
 
     bool scene = false;
     if (!st.glow_copy_failed) {
-        if (api.bind_framebuffer) api.bind_framebuffer(framebuffer, 0);
+        if (api.bind_framebuffer) {
+            api.bind_framebuffer(framebuffer, 0);
+            api.get_integerv(read_buffer_enum, &prev_read_buffer);
+        }
         scene = refresh_scene(st, view_w, view_h);
         if (api.bind_framebuffer) {
+            api.read_buffer(static_cast<unsigned>(prev_read_buffer));
             api.bind_framebuffer(read_framebuffer, static_cast<unsigned>(prev_read_fb));
             api.bind_framebuffer(draw_framebuffer, static_cast<unsigned>(prev_draw_fb));
         }
         if (!scene) {
             st.glow_copy_failed = true;
             if (g_log) g_log->write("overlay: scene copy unavailable; light falls back to additive glow");
+        } else if (!st.glow_logged) {
+            st.glow_logged = true;
+            if (g_log) g_log->write("overlay: light is brightening the copied scene");
         }
     }
 
@@ -545,6 +569,9 @@ inline void draw_glow(GlState& st, int view_w, int view_h, float strength, ULONG
     if (!st.vao) api.disable_attrib(0);
     api.bind_buffer(array_buffer, static_cast<unsigned>(prev_array));
     if (api.bind_vertex_array) api.bind_vertex_array(static_cast<unsigned>(prev_vao));
+    api.active_texture(texture0);
+    api.bind_texture(texture_2d, static_cast<unsigned>(prev_tex));
+    api.active_texture(static_cast<unsigned>(prev_active_tex));
     api.use_program(static_cast<unsigned>(prev_prog));
     api.viewport(prev_view[0], prev_view[1], prev_view[2], prev_view[3]);
     if (api.blend_func_separate) {

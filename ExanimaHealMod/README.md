@@ -55,13 +55,13 @@ The lantern button shows the same Focus bar as the heal button, an amber frame w
 
 ## Light probe
 
-`"light_mode": "probe"` turns `F9` (and the lantern button) into a research probe instead of a spell. Each press writes a snapshot to `%APPDATA%\ExanimaHealMod\light_probe.txt`:
+`F10` runs a research probe any time a character is in play; it works in every `light_mode`. Each press writes a snapshot to `%APPDATA%\ExanimaHealMod\light_probe.txt` and takes a few seconds:
 
 - a movement diff of the player struct (walk around for the 1.5 seconds after the press; floats that moved are the position candidates the future in-game light needs);
 - every `TLightSource`-class object the engine has alive (Delphi class metadata is located, candidate vtables counted, the first instances dumped);
 - the code sites that manage the game's object light list.
 
-Run it once standing still, once while walking, once with a torch equipped and once without; the diffs map out what a real light looks like in memory. Probe mode never writes game memory.
+Run it once standing still, once while walking, once with a torch equipped and once without; the diffs map out what a real light looks like in memory. The probe never writes game memory.
 
 ## Configuration
 
@@ -83,8 +83,9 @@ Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`;
 | `overlay_margin_y` | `24` | Vertical distance from the game window's bottom edge. Clamped to `0`-`1024`. |
 | `focus_cap` | `1.0` | Loaded but not used by the current build. |
 | `allow_knocked_out` | `true` | Loaded but not used by the current build. |
-| `light_mode` | `"off"` | Light spell: `off`, `screen` (glow spell on `light_hotkey`), or `probe` (memory research dump on `light_hotkey`). |
-| `light_hotkey` | `"F9"` | Trigger key for the light spell or probe. Same key names as `hotkey`. |
+| `light_mode` | `"off"` | Light spell: `off` or `screen` (the brightening spell on `light_hotkey`). |
+| `light_hotkey` | `"F9"` | Cast or extinguish the light spell. Same key names as `hotkey`. |
+| `light_probe_hotkey` | `"F10"` | Run the light research probe. |
 | `light_focus_cost` | `0.10` | Focus spent by one light cast. Clamped to `0.0`-`1.0`. |
 | `light_glow` | `0.5` | Strength of the light for `screen` mode: how much the view is brightened (up to 5 times this value at the centre) and tinted. Clamped to `0.05`-`1.0`. |
 | `light_auto` | `true` | Re-light automatically after a level change, without charging Focus again. |
@@ -95,7 +96,7 @@ The default ratio is **0.2 red health per 1.0 Focus** (`0.05 / 0.25`). To make h
 
 - `%APPDATA%\ExanimaHealMod\watcher.log`
 - `%APPDATA%\ExanimaHealMod\heal_spell.log`
-- `%APPDATA%\ExanimaHealMod\light_probe.txt` (only in `probe` mode)
+- `%APPDATA%\ExanimaHealMod\light_probe.txt` (written by the light probe)
 
 ## Build
 
