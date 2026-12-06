@@ -120,7 +120,7 @@ per session: the light is re-established on every level load.
 
 ## Live-game experiment plan (probe first, no writes)
 
-Phase 0 - instrumentation (probe_only-style, extend the existing hotkey dump):
+Phase 0 - instrumentation (read-only, built again on a branch; the original F10 probe has been removed):
 
 1. Locate the light list on 0.9.5.2g via the `Error expanding object light list.`
    string cross-reference; dump all `TLightSource` entries with candidate fields

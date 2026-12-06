@@ -15,7 +15,6 @@
   "overlay_margin_y": 24,
   "light_mode": "screen",
   "light_hotkey": "F9",
-  "light_probe_hotkey": "F10",
   "light_glow": 0.5,
   "light_auto": true
 }

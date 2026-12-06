@@ -23,10 +23,7 @@ bool g_key_down = false;
 heal::light::Mode g_light_mode = heal::light::Mode::Off;
 int g_light_hotkey = VK_F9;
 bool g_light_key_down = false;
-int g_probe_hotkey = VK_F10;
-bool g_probe_key_down = false;
 bool g_light_sticky = false;
-std::atomic<bool> g_probe_running{false};
 heal::overlay::Shared g_ovshared;
 ULONGLONG g_last_scan_log = 0;
 
@@ -148,25 +145,6 @@ void light_action() {
     if (g_light_mode == heal::light::Mode::Screen) toggle_light();
 }
 
-DWORD WINAPI probe_thread(LPVOID param) {
-    const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
-    heal::light::run_probe(GetCurrentProcess(), base, reinterpret_cast<uintptr_t>(param), g_log);
-    g_probe_running.store(false);
-    return 0;
-}
-
-void trigger_probe(uintptr_t base) {
-    if (g_probe_running.exchange(true)) return;
-    const uintptr_t player = read_player(base);
-    const HANDLE thread = CreateThread(nullptr, 0, probe_thread, reinterpret_cast<LPVOID>(player), 0, nullptr);
-    if (thread) {
-        CloseHandle(thread);
-    } else {
-        g_probe_running.store(false);
-        g_log.write("light: probe thread create failed");
-    }
-}
-
 DWORD WINAPI worker_thread(LPVOID) {
     g_log.open(heal::appdata_dir() / L"heal_spell.log");
     g_log.write(std::string("heal_spell ") + HEAL_MOD_VERSION + " loaded");
@@ -175,7 +153,6 @@ DWORD WINAPI worker_thread(LPVOID) {
     heal::overlay::start(&g_config, &g_ovshared, &g_log);
     g_light_mode = heal::light::mode_from_string(g_config.light_mode);
     g_light_hotkey = heal::vk_from_name(g_config.light_hotkey, VK_F9);
-    g_probe_hotkey = heal::vk_from_name(g_config.light_probe_hotkey, VK_F10);
     g_light_sticky = load_light_state();
     g_ovshared.light_mode.store(static_cast<int>(g_light_mode));
     if (g_light_mode == heal::light::Mode::Screen && !g_config.overlay) {
@@ -183,12 +160,12 @@ DWORD WINAPI worker_thread(LPVOID) {
     }
     {
         char line[256]{};
-        std::snprintf(line, sizeof(line), "config hotkey=%s heal=%.4f focus=%.4f cooldown=%d probe=%d overlay=%d partial=%d light=%s light_hotkey=%s light_glow=%.2f light_auto=%d light_probe_hotkey=%s light_saved=%s",
+        std::snprintf(line, sizeof(line), "config hotkey=%s heal=%.4f focus=%.4f cooldown=%d probe=%d overlay=%d partial=%d light=%s light_hotkey=%s light_glow=%.2f light_auto=%d light_saved=%s",
                       g_config.hotkey.c_str(), g_config.heal_amount, g_config.focus_cost,
                       g_config.cooldown_ms, g_config.probe_only ? 1 : 0, g_config.overlay ? 1 : 0,
                       g_config.partial_cast ? 1 : 0, g_config.light_mode.c_str(), g_config.light_hotkey.c_str(),
                       g_config.light_glow, g_config.light_auto ? 1 : 0,
-                      g_config.light_probe_hotkey.c_str(), g_light_sticky ? "on" : "off");
+                      g_light_sticky ? "on" : "off");
         g_log.write(line);
     }
 
@@ -209,13 +186,6 @@ DWORD WINAPI worker_thread(LPVOID) {
         heal::overlay::poll_install();
         if (g_ovshared.pending_click.exchange(false)) cast_heal(base);
         if (g_ovshared.light_pending.exchange(false)) light_action();
-        if (game_is_foreground()) {
-            const bool probe_down = (GetAsyncKeyState(g_probe_hotkey) & 0x8000) != 0;
-            if (probe_down && !g_probe_key_down && g_have_layout) trigger_probe(base);
-            g_probe_key_down = probe_down;
-        } else {
-            g_probe_key_down = false;
-        }
         if (!g_have_layout) {
             if (g_last_scan_log == 0 || now - g_last_scan_log > 5000) {
                 std::string reason;

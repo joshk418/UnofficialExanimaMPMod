@@ -46,16 +46,6 @@ What it is not: this is a screen effect, not one of the game's own lights. It ma
 
 The lantern button shows an amber frame while the light is on and a grey one while it is off. Like the heal button, it only appears once a player character is located, so menus stay clean.
 
-## Light probe
-
-`F10` runs a research probe any time a character is in play; it works in every `light_mode`. Each press writes a snapshot to `%APPDATA%\ExanimaHealMod\light_probe.txt` and takes a few seconds:
-
-- a movement diff of the player struct (walk around for the 1.5 seconds after the press; floats that moved are the position candidates the future in-game light needs);
-- every `TLightSource`-class object the engine has alive (Delphi class metadata is located, candidate vtables counted, the first instances dumped);
-- the code sites that manage the game's object light list.
-
-Run it once standing still, once while walking, once with a torch equipped and once without; the diffs map out what a real light looks like in memory. The probe never writes game memory.
-
 ## Configuration
 
 Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`; the DLL reads it once when it loads. Restart the game after changing it.
@@ -78,7 +68,6 @@ Edit `ExanimaHealMod\bin\config.json`. That is the copy beside `heal_spell.dll`;
 | `allow_knocked_out` | `true` | Loaded but not used by the current build. |
 | `light_mode` | `"screen"` | Light: `screen` (the brightening toggle on `light_hotkey`) or `off`. |
 | `light_hotkey` | `"F9"` | Switch the light on or off. Same key names as `hotkey`. |
-| `light_probe_hotkey` | `"F10"` | Run the light research probe. |
 | `light_glow` | `0.5` | Strength of the light: how much the view is brightened (up to 5 times this value at the centre) and tinted. Clamped to `0.05`-`1.0`. |
 | `light_auto` | `true` | Bring the light back automatically after a level change. |
 
@@ -98,7 +87,7 @@ Bump the patch number for fixes, the minor number for features, and the major nu
 
 - `%APPDATA%\ExanimaHealMod\watcher.log`
 - `%APPDATA%\ExanimaHealMod\heal_spell.log`
-- `%APPDATA%\ExanimaHealMod\light_probe.txt` (written by the light probe)
+- `%APPDATA%\ExanimaHealMod\light_state.txt` (the light's remembered on/off state)
 
 ## Build
 
