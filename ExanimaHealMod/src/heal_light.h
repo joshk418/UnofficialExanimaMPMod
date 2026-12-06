@@ -133,19 +133,27 @@ inline std::vector<Window> build_windows(const std::vector<SlotHit>& slots) {
 
 // One pass over all private memory: count qwords whose value lands inside a
 // class metadata window. The value with the highest count is the vtable.
-inline std::unordered_map<uint64_t, int> histogram_windows(HANDLE process, const std::vector<Window>& windows) {
+inline std::unordered_map<uint64_t, int> histogram_windows(HANDLE process, const std::vector<Window>& windows,
+                                                           ULONGLONG deadline, size_t& scanned) {
     std::unordered_map<uint64_t, int> hist;
+    scanned = 0;
     if (windows.empty()) return hist;
     const uintptr_t lo = windows.front().start;
     const uintptr_t hi = windows.back().end;
     constexpr size_t chunk = 1u << 20;
     std::vector<unsigned char> buf(chunk);
+    bool expired = false;
     walk_regions(process, [&](const MEMORY_BASIC_INFORMATION& mbi) {
-        if (mbi.Type != MEM_PRIVATE) return;
+        if (expired || mbi.Type != MEM_PRIVATE) return;
         for (size_t off = 0; off < mbi.RegionSize; off += chunk) {
+            if (GetTickCount64() >= deadline) {
+                expired = true;
+                return;
+            }
             const size_t len = std::min<size_t>(chunk, mbi.RegionSize - off);
             const uintptr_t at = reinterpret_cast<uintptr_t>(mbi.BaseAddress) + off;
             if (!heal::read_mem(process, at, buf.data(), len)) continue;
+            scanned += len;
             for (size_t i = 0; i + sizeof(uint64_t) <= len; i += sizeof(uint64_t)) {
                 uint64_t v = 0;
                 std::memcpy(&v, buf.data() + i, sizeof(v));
@@ -161,13 +169,18 @@ inline std::unordered_map<uint64_t, int> histogram_windows(HANDLE process, const
     return hist;
 }
 
-inline std::vector<uintptr_t> find_instances(HANDLE process, uintptr_t vtable, size_t limit) {
+inline std::vector<uintptr_t> find_instances(HANDLE process, uintptr_t vtable, size_t limit, ULONGLONG deadline) {
     std::vector<uintptr_t> found;
     constexpr size_t chunk = 1u << 20;
     std::vector<unsigned char> buf(chunk);
+    bool expired = false;
     walk_regions(process, [&](const MEMORY_BASIC_INFORMATION& mbi) {
-        if (mbi.Type != MEM_PRIVATE || found.size() >= limit) return;
+        if (expired || mbi.Type != MEM_PRIVATE || found.size() >= limit) return;
         for (size_t off = 0; off < mbi.RegionSize && found.size() < limit; off += chunk) {
+            if (GetTickCount64() >= deadline) {
+                expired = true;
+                return;
+            }
             const size_t len = std::min<size_t>(chunk, mbi.RegionSize - off);
             const uintptr_t at = reinterpret_cast<uintptr_t>(mbi.BaseAddress) + off;
             if (!heal::read_mem(process, at, buf.data(), len)) continue;
@@ -334,8 +347,15 @@ inline void run_probe(HANDLE process, uintptr_t base, uintptr_t player, Log& log
             hexdump(out, process, s.slot > 0x40 ? s.slot - 0x40 : s.slot, window_after_slot + 0x40);
         }
         windows = build_windows(slots);
-        log.write("light-probe: counting vtable candidates in private memory (this can take a while)");
-        hist = histogram_windows(process, windows);
+        out << "light list code references:\n";
+        find_string_xrefs(process, base, "Error expanding object light list.", out);
+        find_string_xrefs(process, base, "Error repacking lightlist pointers", out);
+        out.flush();
+        log.write("light-probe: counting vtable candidates in private memory (up to 20 s)");
+        size_t scanned = 0;
+        hist = histogram_windows(process, windows, GetTickCount64() + 20000, scanned);
+        std::snprintf(line, sizeof(line), "light-probe: scanned %zu MB of private memory", scanned >> 20);
+        log.write(line);
     }
 
     for (size_t n = 0; n < names.size(); ++n) {
@@ -355,16 +375,12 @@ inline void run_probe(HANDLE process, uintptr_t base, uintptr_t player, Log& log
                       names[n].name, static_cast<unsigned long long>(best), best_count);
         log.write(line);
         out << "instances of " << names[n].name << " vtable 0x" << std::hex << best << std::dec << "\n";
-        const std::vector<uintptr_t> instances = find_instances(process, best, 8);
+        const std::vector<uintptr_t> instances = find_instances(process, best, 8, GetTickCount64() + 10000);
         for (uintptr_t inst : instances) {
             out << "  instance at 0x" << std::hex << inst << std::dec << "\n";
             hexdump(out, process, inst, 0x80);
         }
     }
-
-    out << "light list code references:\n";
-    find_string_xrefs(process, base, "Error expanding object light list.", out);
-    find_string_xrefs(process, base, "Error repacking lightlist pointers", out);
 
     std::snprintf(line, sizeof(line), "light-probe: done in %llu ms", GetTickCount64() - t0);
     log.write(line);
