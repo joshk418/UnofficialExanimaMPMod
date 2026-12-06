@@ -59,9 +59,7 @@ struct Window {
 };
 
 inline std::vector<NameHit> find_class_names(HANDLE process, uintptr_t base, Log& log) {
-    static const char* const names[] = {"TLightSource", "TLightListItem", "TLightAlias", "TALight", "TVoxelLight",
-                                        "TInventory", "TItemFactory", "TSpawnItem", "TLoadedItem", "TUserItem",
-                                        "TGameItemRef", "TItemIDList"};
+    static const char* const names[] = {"TLightSource", "TLightListItem", "TLightAlias", "TALight", "TVoxelLight"};
     std::vector<NameHit> found;
     MODULEINFO info{};
     if (!GetModuleInformation(process, reinterpret_cast<HMODULE>(base), &info, sizeof(info)) || info.SizeOfImage == 0) {
@@ -272,35 +270,23 @@ inline void diff_moving_floats(HANDLE process, uintptr_t player, std::ofstream& 
         return;
     }
     int shown = 0;
-    std::vector<intptr_t> changed;
-    for (size_t i = 0; i + sizeof(float) <= span; i += sizeof(float)) {
-        const intptr_t off = static_cast<intptr_t>(start + i) - static_cast<intptr_t>(player);
-        if (std::memcmp(a.data() + i, b.data() + i, sizeof(float)) != 0) changed.push_back(off);
-        if (shown >= 40) continue;
+    for (size_t i = 0; i + sizeof(float) <= span && shown < 40; i += sizeof(float)) {
         float fa = 0.0f;
         float fb = 0.0f;
         std::memcpy(&fa, a.data() + i, sizeof(fa));
         std::memcpy(&fb, b.data() + i, sizeof(fb));
         if (!std::isfinite(fa) || !std::isfinite(fb)) continue;
         if (std::fabs(fb - fa) <= 0.5f) continue;
+        const intptr_t off = static_cast<intptr_t>(start + i) - static_cast<intptr_t>(player);
         char line[160]{};
         std::snprintf(line, sizeof(line), "  moving float player%+lld: %.3f -> %.3f",
                       static_cast<long long>(off), fa, fb);
         out << line << "\n";
         ++shown;
     }
-    // Any 4-byte change between the two snapshots: picking up, dropping or
-    // equipping an item shows up here as inventory pointers and counters.
-    char summary[96]{};
-    std::snprintf(summary, sizeof(summary), "light-probe: %d moving floats, %zu changed words near the player",
-                  shown, changed.size());
-    log.write(summary);
-    out << "  changed words (" << changed.size() << "):";
-    for (size_t i = 0; i < changed.size() && i < 60; ++i) {
-        out << " " << (changed[i] < 0 ? "-" : "+") << "0x" << std::hex
-            << (changed[i] < 0 ? -static_cast<long long>(changed[i]) : static_cast<long long>(changed[i])) << std::dec;
-    }
-    out << "\n";
+    char line[96]{};
+    std::snprintf(line, sizeof(line), "light-probe: %d moving floats near the player", shown);
+    log.write(line);
 }
 
 inline void run_probe(HANDLE process, uintptr_t base, uintptr_t player, Log& log) {
@@ -322,7 +308,7 @@ inline void run_probe(HANDLE process, uintptr_t base, uintptr_t player, Log& log
 
     const std::vector<NameHit> names = find_class_names(process, base, log);
     char line[128]{};
-    std::snprintf(line, sizeof(line), "light-probe: %zu engine class names in module image", names.size());
+    std::snprintf(line, sizeof(line), "light-probe: %zu light class names in module image", names.size());
     log.write(line);
     out << "class names:\n";
     for (const NameHit& n : names) {
